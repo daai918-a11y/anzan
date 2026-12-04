@@ -133,6 +133,9 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="chip sm" data-r="1">ふつう</button>
     <button class="chip sm" data-r="1.3">速い</button>
   </div>
+  <div class="row" style="grid-template-columns:minmax(0,1fr) auto;margin-top:12px"><span id="vpStat">声：端末の内蔵音声</span><button class="chip sm" id="vpUse" aria-pressed="false" hidden>VOICEPEAKの声を使う</button></div>
+  <div class="chips"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">声のファイルを読み込む<input id="vpFile" type="file" hidden></label><button class="ghost" id="vpDel" hidden>声を消す</button></div>
+  <p class="note">声のファイル（anzan_voice.json）はこの端末の中だけに保存されます。速さの切り替えは内蔵音声にだけ効きます。</p>
   <p class="note">声で答える：解答欄をタップし、キーボードのマイク（音声入力）をオンにして数字を言います。言い終えて約1秒で自動判定。「パス」「もう一度」「終了」も通じます。読み上げ中の声は無視されるので、読み終わってから答えてください。</p>
 
   <button class="primary" id="start">始める</button>
@@ -202,7 +205,7 @@ const mmss = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60) + ':
 const rnd = n => Math.floor(Math.random()*n);
 
 /* ---------- settings ---------- */
-let S = Object.assign({ops:['+'], aMin:2, aMax:2, bMin:2, bMax:2, n:10, speakQ:false, voiceAns:false, hideQ:false, rate:1}, store.get('anzan.settings', {}));
+let S = Object.assign({ops:['+'], aMin:2, aMax:2, bMin:2, bMax:2, n:10, speakQ:false, voiceAns:false, hideQ:false, rate:1, vp:false}, store.get('anzan.settings', {}));
 for (const id of ['aMin','aMax','bMin','bMax']) {
   $(id).innerHTML = [1,2,3,4,5,6].map(d => `<option value="${d}">${d}桁</option>`).join('');
   $(id).value = S[id];
@@ -253,7 +256,9 @@ function viaTts(text){
   if (!ttsNS) return Promise.resolve();
   try { return ttsNS.speak(text, {language: 'ja', rate: Math.min(1.5, Math.max(.7, S.rate))}).catch(() => {}); } catch (e) { return Promise.resolve(); }
 }
-function speak(text){
+function speak(text, parts){
+  stopClips();
+  if (vpReady(parts)) { stopSpeak(); return playParts(parts); }
   const my = ++speakSeq;
   return new Promise(res => {
     let done = false, started = false, fell = false;
@@ -274,9 +279,101 @@ function speak(text){
     } catch (e) { webOK = false; fall(); }
   });
 }
-function stopSpeak(){ speakSeq++; try { speechSynthesis.cancel(); } catch (e) {} try { if (ttsNS) ttsNS.stop(); } catch (e) {} }
+function stopSpeak(){ speakSeq++; stopClips(); try { speechSynthesis.cancel(); } catch (e) {} try { if (ttsNS) ttsNS.stop(); } catch (e) {} }
 const SAY = {'+':'たす','-':'ひく','*':'かける','/':'わる'};
 const sayQ = p => `${p.a} ${SAY[p.op]} ${p.b}`;
+
+/* ---------- VOICEPEAK の声（端末に読み込んだ部品をつないで再生。公開ファイルには含めない） ---------- */
+let actx = null, vpBuf = null, vpPlaying = [], vpFin = null;
+const VP_WORDS = ['tasu', 'hiku', 'kakeru', 'waru', 'seikai', 'fuseikai', 'kotaewa'];
+const VP_OP = {'+':'tasu', '-':'hiku', '*':'kakeru', '/':'waru'};
+function getCtx(){ if (!actx) { try { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } catch (e) {} } return actx; }
+function idb(mode, fn){
+  return new Promise((res, rej) => {
+    try {
+      const o = indexedDB.open('anzan', 1);
+      o.onupgradeneeded = () => o.result.createObjectStore('kv');
+      o.onerror = () => rej(o.error);
+      o.onsuccess = () => { try { const tx = o.result.transaction('kv', mode); const r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); } catch (e) { rej(e); } };
+    } catch (e) { rej(e); }
+  });
+}
+function sec4(x){ const o = [], k = Math.floor(x / 1000), h = Math.floor(x % 1000 / 100), t = Math.floor(x % 100 / 10), n = x % 10; if (k) o.push('k' + k); if (h) o.push('h' + h); if (t) o.push('t' + t); if (n) o.push('n' + n); return o; }
+function numParts(v){ if (!v) return ['zero']; const o = [], a = Math.floor(v / 1e8), m = Math.floor(v % 1e8 / 1e4), r = v % 1e4; if (a) o.push(...sec4(a), 'oku'); if (m) o.push(...sec4(m), 'man'); o.push(...sec4(r)); return o; }
+const partsQ = p => [...numParts(p.a), VP_OP[p.op], ...numParts(p.b)];
+function vpReady(parts){ return !!(S.vp && vpBuf && actx && parts && parts.length && parts.every(k => vpBuf[k])); }
+function stopClips(){
+  for (const s of vpPlaying) { try { s.onended = null; s.stop(); } catch (e) {} }
+  vpPlaying = [];
+  if (vpFin) { const f = vpFin; vpFin = null; f(); }
+}
+function playParts(parts){
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if (!done) { done = true; if (vpFin === fin) vpFin = null; res(); } };
+    try {
+      const c = actx; if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+      vpFin = fin;
+      let t = c.currentTime + 0.04, last = null;
+      parts.forEach((k, j) => {
+        const b = vpBuf[k], w = VP_WORDS.includes(k);
+        if (w && j) t += 0.08;
+        const s = c.createBufferSource(); s.buffer = b.buf; s.connect(c.destination);
+        s.start(t, b.off, b.dur); t += b.dur + (w ? 0.1 : 0.02);
+        vpPlaying.push(s); last = s;
+      });
+      last.onended = fin;
+      setTimeout(fin, (t - c.currentTime) * 1000 + 1500);
+    } catch (e) { fin(); }
+  });
+}
+function trimClip(buf){
+  const d = buf.getChannelData(0), n = d.length, sr = buf.sampleRate; let a = 0, z = n - 1;
+  while (a < n && Math.abs(d[a]) < 0.012) a++;
+  while (z > a && Math.abs(d[z]) < 0.012) z--;
+  a = Math.max(0, a - Math.floor(sr * 0.008)); z = Math.min(n - 1, z + Math.floor(sr * 0.03));
+  return {buf, off: a / sr, dur: Math.max(0.05, (z - a) / sr)};
+}
+async function vpDecode(clips){
+  const c = getCtx(); if (!c) throw new Error('noaudio');
+  const out = {};
+  for (const k of Object.keys(clips)) {
+    const ab = clips[k].slice(0);
+    const buf = await new Promise((res, rej) => { try { const p = c.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); } catch (e) { rej(e); } });
+    out[k] = trimClip(buf);
+  }
+  return out;
+}
+function paintVp(msg){
+  const n = vpBuf ? Object.keys(vpBuf).length : 0;
+  $('vpStat').textContent = msg || (n ? `声の部品：${n}個 読み込み済み` : '声：端末の内蔵音声');
+  $('vpUse').hidden = !n; $('vpDel').hidden = !n;
+  $('vpUse').setAttribute('aria-pressed', !!(S.vp && n));
+}
+$('vpUse').addEventListener('click', () => {
+  S.vp = !S.vp; save(); paintVp();
+  if (S.vp) { const c = getCtx(); try { if (c) c.resume(); } catch (e) {} speak('12 たす 34', [...numParts(12), 'tasu', ...numParts(34)]); } else stopSpeak();
+});
+$('vpDel').addEventListener('click', async () => {
+  stopSpeak(); vpBuf = null; S.vp = false; save();
+  try { await idb('readwrite', s => s.delete('vp')); } catch (e) {}
+  paintVp();
+});
+$('vpFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  paintVp('読み込み中…');
+  try {
+    const j = JSON.parse(await f.text()); if (!j || !j.clips) throw new Error('format');
+    const clips = {};
+    for (const k of Object.keys(j.clips)) { const bin = atob(j.clips[k]); const u = new Uint8Array(bin.length); for (let x = 0; x < bin.length; x++) u[x] = bin.charCodeAt(x); clips[k] = u.buffer; }
+    const dec = await vpDecode(clips);
+    vpBuf = dec;
+    try { await idb('readwrite', s => s.put(clips, 'vp')); } catch (e2) {}
+    S.vp = true; save(); paintVp();
+  } catch (err) { paintVp('読み込めませんでした。anzan_voice.json を選んでください。'); }
+  try { e.target.value = ''; } catch (e3) {}
+});
+(async () => { try { const clips = await idb('readonly', s => s.get('vp')); if (clips) vpBuf = await vpDecode(clips); } catch (e) {} paintVp(); })();
 
 function paintVoice(){
   for (const b of $('voice').children) b.setAttribute('aria-pressed', !!S[b.dataset.v]);
@@ -293,7 +390,7 @@ $('voice').addEventListener('click', e => {
 });
 $('rates').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  S.rate = +b.dataset.r; paintVoice(); save(); speak('12 たす 34');
+  S.rate = +b.dataset.r; paintVoice(); save(); speak('12 たす 34', [...numParts(12), 'tasu', ...numParts(34)]);
 });
 paintVoice();
 
@@ -325,7 +422,7 @@ function askVoice(p){
   listening = false; clearTimeout(vTimer);
   $('qtext').classList.toggle('veil', !!(V.speakQ && V.hideQ));
   const arm = () => { if (tk !== askTk || waiting) return; consumed = $('vin').value.length; listening = true; if (!typed) t0 = performance.now(); };
-  if (V.speakQ) speak(sayQ(p)).then(arm); else arm();
+  if (V.speakQ) speak(sayQ(p), partsQ(p)).then(arm); else arm();
 }
 function doCmd(c){
   consumed = $('vin').value.length; clearTimeout(vTimer);
@@ -412,11 +509,11 @@ function judge(){
   if (ok) {
     $('fb').textContent = '正解'; $('fb').className = 'fb ok';
     document.body.classList.remove('flash-ok'); void document.body.offsetWidth; document.body.classList.add('flash-ok');
-    waiting = true; if (V.speakQ) speak('正解').then(() => setTimeout(adv, 150)); else setTimeout(adv, 350);
+    waiting = true; if (V.speakQ) speak('正解', ['seikai']).then(() => setTimeout(adv, 150)); else setTimeout(adv, 350);
   } else {
     $('fb').textContent = `不正解　答え ${fmt(p.ans)}`; $('fb').className = 'fb ng';
     $('go').textContent = '次へ'; $('go').classList.add('next'); waiting = true;
-    const sp = V.speakQ ? speak('不正解。答えは ' + p.ans) : Promise.resolve();
+    const sp = V.speakQ ? speak('不正解。答えは ' + p.ans, ['fuseikai', 'kotaewa', ...numParts(p.ans)]) : Promise.resolve();
     if (V.voiceAns) sp.then(() => setTimeout(adv, V.speakQ ? 300 : 1800));
   }
 }
