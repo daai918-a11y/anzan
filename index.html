@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="暗算">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>暗算トレーニング</title>
+<style>
+/* VOICE: 静かな道具。毎日使う計算練習帳。
+   IDEA: そろばん塾の練習プリントと答案用紙。
+   PICTURE: 大きく組んだ一問と、手に合うテンキー。
+   COLOUR and TYPE: 白地に墨、朱を一色。数字は等幅数字のシステム書体（オフライン用）。
+   LAYOUT: 1列。設定 → 問題 → 結果。スマホ縦持ち優先。 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f1f1f1);
+  --sub:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e3e3e3,#2c2c2c);
+  --key:light-dark(#f3f3f3,#1f1f1f);--keyp:light-dark(#e2e2e2,#2e2e2e);
+  --acc:#d7261e;--ok:light-dark(#1b7f3b,#4cc274);--ng:#d7261e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:520px;margin:0 auto;padding:16px 18px 28px;min-height:100%;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+h1{font-size:32px;line-height:1.05;margin:8px 0 4px;letter-spacing:.02em}
+h2{font-size:17px;margin:22px 0 8px}
+.lead{color:var(--sub);margin:0 0 6px;font-size:15px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;min-width:56px;padding:0 16px;border-radius:12px;background:var(--key);font-size:20px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip.sm{font-size:16px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin:6px 0}
+.row span{color:var(--sub);font-size:15px}
+select,input[type=number],input[type=text]{font:inherit;font-size:17px;height:46px;border-radius:10px;border:1px solid var(--line);
+  background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.primary{display:block;width:100%;min-height:56px;margin-top:24px;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700}
+.primary:disabled{opacity:.4}
+.ghost{min-height:48px;padding:0 16px;border-radius:12px;background:var(--key);font-size:16px}
+.hist{list-style:none;margin:0;padding:0;font-size:14px}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.hist li b{white-space:nowrap}
+.hist .d{color:var(--sub)}
+/* quiz */
+.bar{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:15px}
+.bar b{color:var(--ink)}
+.prog{height:4px;background:var(--line);border-radius:2px;margin:8px 0 0;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.sheet{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:20px 4px 12px;border-bottom:2px solid var(--ink);min-height:200px}
+.q{font-size:clamp(30px,10vw,52px);line-height:1.15;font-weight:600;text-align:right;white-space:nowrap}
+.q .op{color:var(--acc);padding:0 .15em}
+.ans{font-size:clamp(30px,10vw,50px);font-weight:700;min-height:1.3em;text-align:right;white-space:nowrap;margin-top:6px}
+.ans:empty::before{content:"?";color:var(--line)}
+.fb{min-height:28px;font-size:17px;font-weight:600;text-align:right;margin-top:6px}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--ng)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.pad button{min-height:62px;border-radius:14px;background:var(--key);font-size:28px;font-weight:600}
+.pad button:active{background:var(--keyp)}
+.pad .go{grid-column:1/-1;background:var(--ink);color:var(--bg);font-size:20px;min-height:58px}
+.pad .go.next{background:var(--acc);color:#fff}
+.flash-ok .sheet{animation:ok .35s}
+@keyframes ok{from{background:color-mix(in srgb,var(--ok) 18%,transparent)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.flash-ok .sheet{animation:none}.prog i{transition:none}}
+/* result */
+.big{font-size:52px;font-weight:700;line-height:1.05;margin:10px 0 2px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--key);border-radius:12px;padding:12px}
+.stat span{display:block;font-size:13px;color:var(--sub)}
+.stat b{font-size:22px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--sub);font-size:13px}
+.wrong{list-style:none;padding:0;margin:0}
+.wrong li{padding:9px 0;border-bottom:1px solid var(--line);font-size:17px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wrong .you{color:var(--ng);font-size:14px}
+.btns{display:grid;gap:10px;margin-top:20px}
+.q.veil,.q.veil .op{color:transparent}
+.chip:disabled{opacity:.4}
+.vbox{margin-top:14px}
+.vbox .ghost{margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+
+<section id="setup">
+  <h1>暗算トレーニング</h1>
+  <p class="lead">演算と桁数を選んで始めます。ネットがなくても動きます。</p>
+
+  <h2>演算（複数選ぶと混合）</h2>
+  <div class="chips" id="ops">
+    <button class="chip" data-op="+" aria-pressed="true">＋</button>
+    <button class="chip" data-op="-" aria-pressed="false">−</button>
+    <button class="chip" data-op="*" aria-pressed="false">×</button>
+    <button class="chip" data-op="/" aria-pressed="false">÷</button>
+  </div>
+
+  <h2>桁数</h2>
+  <div class="row"><span>左の数</span><select id="aMin"></select><span>〜</span><select id="aMax"></select></div>
+  <div class="row"><span>右の数</span><select id="bMin"></select><span>〜</span><select id="bMax"></select></div>
+  <p class="note">例：3桁 × 2桁なら、左を3〜3、右を2〜2。範囲にすると毎問ランダムに変わります。割り算は割り切れる問題だけ出ます。</p>
+
+  <h2>問題数</h2>
+  <div class="chips" id="counts">
+    <button class="chip sm" data-n="10">10</button>
+    <button class="chip sm" data-n="20">20</button>
+    <button class="chip sm" data-n="30">30</button>
+    <button class="chip sm" data-n="50">50</button>
+    <button class="chip sm" data-n="100">100</button>
+  </div>
+  <div class="row" style="grid-template-columns:5.5em minmax(0,1fr)"><span>自由に</span><input id="nCustom" type="number" inputmode="numeric" min="1" max="999" placeholder="1〜999"></div>
+
+  <h2>音声</h2>
+  <div class="chips" id="voice">
+    <button class="chip sm" data-v="speakQ" aria-pressed="false">問題を読み上げる</button>
+    <button class="chip sm" data-v="voiceAns" aria-pressed="false">声で答える</button>
+    <button class="chip sm" data-v="hideQ" aria-pressed="false">問題を画面に出さない</button>
+  </div>
+  <div class="chips" id="rates" style="margin-top:8px" hidden>
+    <button class="chip sm" data-r="0.8">ゆっくり</button>
+    <button class="chip sm" data-r="1">ふつう</button>
+    <button class="chip sm" data-r="1.3">速い</button>
+  </div>
+  <p class="note">声で答える：解答欄をタップし、キーボードのマイク（音声入力）をオンにして数字を言います。言い終えて約1秒で自動判定。「パス」「もう一度」「終了」も通じます。読み上げ中の声は無視されるので、読み終わってから答えてください。</p>
+
+  <button class="primary" id="start">始める</button>
+  <p class="note" id="warn"></p>
+
+  <h2>最近の記録</h2>
+  <ul class="hist" id="hist"></ul>
+</section>
+
+<section id="quiz" hidden>
+  <div class="bar"><span>問 <b id="qi">1</b> / <span id="qn">10</span></span><span id="clock">0:00</span><button class="ghost" id="say" hidden>再読</button><button class="ghost" id="stop">終了</button></div>
+  <div class="prog"><i id="progbar"></i></div>
+  <div class="sheet">
+    <div class="q" id="qtext"></div>
+    <div class="ans" id="ans"></div>
+    <div class="fb" id="fb"></div>
+  </div>
+  <div class="vbox" id="vbox" hidden>
+    <input id="vin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="ここをタップ → マイクで答える" aria-label="声で答える欄">
+    <button class="ghost" id="vpass">パス</button>
+  </div>
+  <div class="pad" id="pad">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="C" aria-label="全部消す" style="font-size:20px">C</button><button data-k="0">0</button><button data-k="B" aria-label="1文字消す">⌫</button>
+    <button class="go" id="go" data-k="E">決定</button>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <h1>結果</h1>
+  <div class="big" id="rScore"></div>
+  <p class="lead" id="rLabel"></p>
+  <div class="stats">
+    <div class="stat"><span>正答率</span><b id="rRate"></b></div>
+    <div class="stat"><span>合計時間</span><b id="rTime"></b></div>
+    <div class="stat"><span>1問あたり平均</span><b id="rAvg"></b></div>
+    <div class="stat"><span>正解だけの平均</span><b id="rAvgOk"></b></div>
+  </div>
+  <h2>演算ごと</h2>
+  <table><thead><tr><th>演算</th><th>正解/出題</th><th>正答率</th><th>平均時間</th></tr></thead><tbody id="rOps"></tbody></table>
+  <div id="rWrongBox">
+    <h2>間違えた問題</h2>
+    <ul class="wrong" id="rWrong"></ul>
+  </div>
+  <div class="btns">
+    <button class="primary" id="again" style="margin-top:0">同じ設定でもう一度</button>
+    <button class="ghost" id="retry">間違えた問題だけ解き直す</button>
+    <button class="ghost" id="back">設定に戻る</button>
+  </div>
+</section>
+
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const SYM = {'+':'＋','-':'−','*':'×','/':'÷'};
+const NAME = {'+':'足し算','-':'引き算','*':'掛け算','/':'割り算'};
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const fmt = n => n.toLocaleString('ja-JP');
+const sec = ms => (ms/1000).toFixed(1) + '秒';
+const mmss = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+const rnd = n => Math.floor(Math.random()*n);
+
+/* ---------- settings ---------- */
+let S = Object.assign({ops:['+'], aMin:2, aMax:2, bMin:2, bMax:2, n:10, speakQ:false, voiceAns:false, hideQ:false, rate:1}, store.get('anzan.settings', {}));
+for (const id of ['aMin','aMax','bMin','bMax']) {
+  $(id).innerHTML = [1,2,3,4,5,6].map(d => `<option value="${d}">${d}桁</option>`).join('');
+  $(id).value = S[id];
+  $(id).addEventListener('change', () => {
+    S[id] = +$(id).value;
+    const p = id[0];
+    if (S[p+'Min'] > S[p+'Max']) { if (id.endsWith('Min')) S[p+'Max'] = S[p+'Min']; else S[p+'Min'] = S[p+'Max']; }
+    $(p+'Min').value = S[p+'Min']; $(p+'Max').value = S[p+'Max'];
+    save();
+  });
+}
+function paintOps(){ for (const b of $('ops').children) b.setAttribute('aria-pressed', S.ops.includes(b.dataset.op)); }
+function paintCounts(){
+  let hit = false;
+  for (const b of $('counts').children) { const on = +b.dataset.n === S.n; hit = hit || on; b.setAttribute('aria-pressed', on); }
+  $('nCustom').value = hit ? '' : S.n;
+}
+function save(){
+  store.set('anzan.settings', S);
+  const ok = S.ops.length > 0;
+  $('start').disabled = !ok;
+  $('warn').textContent = ok ? '' : '演算を1つ以上選んでください。';
+}
+$('ops').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const op = b.dataset.op;
+  S.ops = S.ops.includes(op) ? S.ops.filter(o => o !== op) : [...S.ops, op];
+  paintOps(); save();
+});
+$('counts').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  S.n = +b.dataset.n; paintCounts(); save();
+});
+$('nCustom').addEventListener('input', () => {
+  const v = Math.min(999, Math.max(1, parseInt($('nCustom').value, 10) || 0));
+  if (v) { S.n = v; for (const b of $('counts').children) b.setAttribute('aria-pressed', +b.dataset.n === v); save(); }
+});
+paintOps(); paintCounts(); save();
+
+/* ---------- voice ---------- */
+let webOK = false, ttsNS = null, jaVoice = null, speakSeq = 0;
+let consumed = 0, vTimer = null, listening = false, askTk = 0, runId = 0;
+try { webOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window; } catch (e) {}
+function pickVoice(){ try { const v = speechSynthesis.getVoices().filter(x => /^ja/i.test(x.lang)); jaVoice = v.find(x => x.localService) || v[0] || null; } catch (e) {} }
+if (webOK) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+try { if (window.claude && window.claude.use) window.claude.use('tts').then(t => { ttsNS = t; }).catch(() => {}); } catch (e) {}
+function viaTts(text){
+  if (!ttsNS) return Promise.resolve();
+  try { return ttsNS.speak(text, {language: 'ja', rate: Math.min(1.5, Math.max(.7, S.rate))}).catch(() => {}); } catch (e) { return Promise.resolve(); }
+}
+function speak(text){
+  const my = ++speakSeq;
+  return new Promise(res => {
+    let done = false, started = false, fell = false;
+    const fin = () => { if (!done) { done = true; res(); } };
+    const fall = () => { if (fell) return; fell = true; if (my !== speakSeq) return fin(); viaTts(text).then(fin); };
+    if (!webOK) return fall();
+    try {
+      try { if (ttsNS) ttsNS.stop(); } catch (e) {}
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice; u.rate = S.rate;
+      u.onstart = () => { started = true; };
+      u.onend = fin;
+      u.onerror = () => { if (!started && !done && my === speakSeq) { webOK = false; fall(); } else fin(); };
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!started && !done && my === speakSeq) { webOK = false; try { speechSynthesis.cancel(); } catch (e) {} fall(); } }, 2500);
+      setTimeout(fin, 8000 + text.length * 500);
+    } catch (e) { webOK = false; fall(); }
+  });
+}
+function stopSpeak(){ speakSeq++; try { speechSynthesis.cancel(); } catch (e) {} try { if (ttsNS) ttsNS.stop(); } catch (e) {} }
+const SAY = {'+':'たす','-':'ひく','*':'かける','/':'わる'};
+const sayQ = p => `${p.a} ${SAY[p.op]} ${p.b}`;
+
+function paintVoice(){
+  for (const b of $('voice').children) b.setAttribute('aria-pressed', !!S[b.dataset.v]);
+  $('voice').querySelector('[data-v=hideQ]').disabled = !S.speakQ;
+  for (const b of $('rates').children) b.setAttribute('aria-pressed', +b.dataset.r === S.rate);
+  $('rates').hidden = !S.speakQ;
+}
+$('voice').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b || b.disabled) return;
+  const v = b.dataset.v; S[v] = !S[v];
+  if (!S.speakQ) S.hideQ = false;
+  paintVoice(); save();
+  if (v === 'speakQ') { if (S.speakQ) speak('読み上げをオンにしました'); else stopSpeak(); }
+});
+$('rates').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  S.rate = +b.dataset.r; paintVoice(); save(); speak('12 たす 34');
+});
+paintVoice();
+
+/* 話した数字を読み取る：1234 / 1,234 / 千二百三十四 / 1万2千 など */
+function jnum(t){
+  const sec = x => { let tot = 0, cur = ''; for (const c of x) { const u = {'十':10,'百':100,'千':1000}[c]; if (u) { tot += (cur === '' ? 1 : +cur) * u; cur = ''; } else cur += c; } return tot + (cur === '' ? 0 : +cur); };
+  let tot = 0;
+  for (const [ch, u] of [['億', 1e8], ['万', 1e4]]) { const k = t.indexOf(ch); if (k >= 0) { tot += (k === 0 ? 1 : sec(t.slice(0, k))) * u; t = t.slice(k + 1); } }
+  return tot + sec(t);
+}
+function parseSpoken(s){
+  s = s.normalize('NFKC').replace(/[,\s、。.]/g, '');
+  if (/パス|ぱす|わからない|分からない|スキップ/.test(s)) return {cmd: 'pass'};
+  if (/もう一度|もういちど|もう1度|もう一回|もう1回/.test(s)) return {cmd: 'again'};
+  if (/終了|しゅうりょう|おわり|終わり/.test(s)) return {cmd: 'end'};
+  s = s.replace(/[〇一二三四五六七八九]/g, c => '〇一二三四五六七八九'.indexOf(c)).replace(/零|ゼロ|れい/g, '0');
+  const m = s.match(/[\d十百千万億]+/g); if (!m) return {};
+  const n = jnum(m[m.length - 1]);
+  return Number.isFinite(n) ? {n} : {};
+}
+function setupVoiceRun(){
+  const V = runSettings; runId++;
+  $('vbox').hidden = !V.voiceAns; $('pad').hidden = !!V.voiceAns; $('say').hidden = !V.speakQ;
+  $('vin').value = ''; consumed = 0;
+  if (V.voiceAns) { try { $('vin').focus(); } catch (e) {} }
+}
+function askVoice(p){
+  const V = runSettings, tk = ++askTk;
+  listening = false; clearTimeout(vTimer);
+  $('qtext').classList.toggle('veil', !!(V.speakQ && V.hideQ));
+  const arm = () => { if (tk !== askTk || waiting) return; consumed = $('vin').value.length; listening = true; if (!typed) t0 = performance.now(); };
+  if (V.speakQ) speak(sayQ(p)).then(arm); else arm();
+}
+function doCmd(c){
+  consumed = $('vin').value.length; clearTimeout(vTimer);
+  if (c === 'end') return finish();
+  typed = ''; paintAns();
+  if (c === 'again') return askVoice(Q[i]);
+  judge();
+}
+$('vin').addEventListener('input', () => {
+  if (waiting || !listening) return;
+  const v = $('vin').value; if (v.length < consumed) consumed = 0;
+  const r = parseSpoken(v.slice(consumed));
+  clearTimeout(vTimer);
+  if (r.cmd) return doCmd(r.cmd);
+  if (r.n != null) { typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, 1100); }
+  else { typed = ''; paintAns(); }
+});
+$('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns) $('vin').focus(); });
+$('vpass').addEventListener('click', () => { if (!waiting) { typed = ''; judge(); } $('vin').focus(); });
+
+function label(s){
+  const r = (a,b) => a === b ? `${a}桁` : `${a}〜${b}桁`;
+  return `${s.ops.map(o => SYM[o]).join('')}　${r(s.aMin,s.aMax)} と ${r(s.bMin,s.bMax)}`;
+}
+
+/* ---------- problem generator ---------- */
+function num(d, low){ const lo = d === 1 ? (low || 1) : 10**(d-1); const hi = 10**d - 1; return lo + rnd(hi - lo + 1); }
+function digits(min, max){ return min + rnd(max - min + 1); }
+function make(op, s){
+  for (let t = 0; t < 300; t++) {
+    let da = digits(s.aMin, s.aMax), db = digits(s.bMin, s.bMax), a, b;
+    if (op === '+') { a = num(da); b = num(db); return {op, a, b, ans: a + b}; }
+    if (op === '-') { a = num(da); b = num(db); if (a < b) [a, b] = [b, a]; if (a === b) continue; return {op, a, b, ans: a - b}; }
+    if (op === '*') { a = num(da, 2); b = num(db, 2); return {op, a, b, ans: a * b}; }
+    if (op === '/') {
+      if (da < db) [da, db] = [db, da];
+      b = num(db, 2);
+      const lo = da === 1 ? 1 : 10**(da-1), hi = 10**da - 1;
+      const qmin = Math.max(2, Math.ceil(lo / b)), qmax = Math.floor(hi / b);
+      if (qmin > qmax) continue;
+      const q = qmin + rnd(qmax - qmin + 1);
+      return {op, a: b * q, b, ans: q};
+    }
+  }
+  const a = num(1), b = num(1); return {op:'+', a, b, ans: a + b};
+}
+
+/* ---------- quiz ---------- */
+let Q = [], i = 0, typed = '', t0 = 0, tStart = 0, log = [], waiting = false, tick = null, runSettings = null;
+
+function show(id){ for (const s of ['setup','quiz','result']) $(s).hidden = s !== id; window.scrollTo(0,0); }
+
+function start(list){
+  runSettings = JSON.parse(JSON.stringify(S));
+  Q = list || Array.from({length: S.n}, () => make(S.ops[rnd(S.ops.length)], S));
+  i = 0; log = []; $('qn').textContent = Q.length;
+  show('quiz'); setupVoiceRun(); tStart = performance.now(); next();
+  clearInterval(tick); tick = setInterval(() => { $('clock').textContent = mmss(performance.now() - tStart); }, 250);
+}
+function next(){
+  if (i >= Q.length) return finish();
+  const p = Q[i];
+  $('qi').textContent = i + 1;
+  $('progbar').style.width = (i / Q.length * 100) + '%';
+  $('qtext').innerHTML = `${fmt(p.a)}<span class="op">${SYM[p.op]}</span>${fmt(p.b)}`;
+  typed = ''; paintAns(); $('fb').textContent = ''; $('fb').className = 'fb';
+  $('go').textContent = '決定'; $('go').classList.remove('next');
+  waiting = false; t0 = performance.now(); askVoice(p);
+}
+function paintAns(){ $('ans').textContent = typed ? fmt(+typed) : ''; }
+function key(k){
+  if (waiting) { if (k === 'E') { i++; next(); } return; }
+  if (/^\d$/.test(k)) { if (typed.length < 13) { typed = (typed === '0' ? '' : typed) + k; paintAns(); } }
+  else if (k === 'B') { typed = typed.slice(0, -1); paintAns(); }
+  else if (k === 'C') { typed = ''; paintAns(); }
+  else if (k === 'E') { if (typed) judge(); }
+}
+function judge(){
+  const p = Q[i], ms = performance.now() - t0, val = typed === '' ? null : +typed, ok = val === p.ans;
+  const V = runSettings, my = i, rid = runId;
+  listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; $('qtext').classList.remove('veil');
+  const adv = () => { if (waiting && rid === runId && my === i && log.length === i + 1 && !$('quiz').hidden) { i++; next(); } };
+  log.push({...p, you: val, ok, ms});
+  if (ok) {
+    $('fb').textContent = '正解'; $('fb').className = 'fb ok';
+    document.body.classList.remove('flash-ok'); void document.body.offsetWidth; document.body.classList.add('flash-ok');
+    waiting = true; if (V.speakQ) speak('正解').then(() => setTimeout(adv, 150)); else setTimeout(adv, 350);
+  } else {
+    $('fb').textContent = `不正解　答え ${fmt(p.ans)}`; $('fb').className = 'fb ng';
+    $('go').textContent = '次へ'; $('go').classList.add('next'); waiting = true;
+    const sp = V.speakQ ? speak('不正解。答えは ' + p.ans) : Promise.resolve();
+    if (V.voiceAns) sp.then(() => setTimeout(adv, V.speakQ ? 300 : 1800));
+  }
+}
+$('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) key(b.dataset.k); });
+document.addEventListener('keydown', e => {
+  if ($('quiz').hidden) return;
+  if (e.target === $('vin')) { if (e.key === 'Enter') { e.preventDefault(); if (waiting) key('E'); else if (typed) { clearTimeout(vTimer); judge(); } } return; }
+  if (/^\d$/.test(e.key)) key(e.key);
+  else if (e.key === 'Backspace') key('B');
+  else if (e.key === 'Escape') key('C');
+  else if (e.key === 'Enter') { e.preventDefault(); key('E'); }
+});
+$('stop').addEventListener('click', finish);
+$('start').addEventListener('click', () => start());
+
+/* ---------- result ---------- */
+let lastWrong = [];
+function finish(){
+  clearInterval(tick);
+  stopSpeak(); listening = false; clearTimeout(vTimer); askTk++; try { $('vin').blur(); } catch (e) {}
+  const total = performance.now() - tStart, n = log.length, ok = log.filter(l => l.ok).length;
+  $('progbar').style.width = '100%';
+  $('rScore').textContent = `${ok} / ${n}`;
+  $('rLabel').textContent = label(runSettings) + (n < Q.length ? `（${Q.length}問中${n}問で終了）` : '');
+  $('rRate').textContent = n ? Math.round(ok / n * 100) + '%' : '—';
+  $('rTime').textContent = mmss(total);
+  const sum = a => a.reduce((x, l) => x + l.ms, 0);
+  $('rAvg').textContent = n ? sec(sum(log) / n) : '—';
+  const oks = log.filter(l => l.ok); $('rAvgOk').textContent = oks.length ? sec(sum(oks) / oks.length) : '—';
+  $('rOps').innerHTML = ['+','-','*','/'].map(o => {
+    const L = log.filter(l => l.op === o); if (!L.length) return '';
+    const c = L.filter(l => l.ok).length;
+    return `<tr><td>${NAME[o]}</td><td>${c}/${L.length}</td><td>${Math.round(c / L.length * 100)}%</td><td>${sec(sum(L) / L.length)}</td></tr>`;
+  }).join('');
+  lastWrong = log.filter(l => !l.ok).map(({op, a, b, ans}) => ({op, a, b, ans}));
+  $('rWrongBox').hidden = !lastWrong.length; $('retry').hidden = !lastWrong.length;
+  $('rWrong').innerHTML = log.filter(l => !l.ok).map(l =>
+    `<li><span>${fmt(l.a)} ${SYM[l.op]} ${fmt(l.b)} = <b>${fmt(l.ans)}</b></span><span class="you">あなた ${l.you == null ? 'パス' : fmt(l.you)}</span></li>`).join('');
+  if (n) {
+    const h = store.get('anzan.history', []);
+    h.unshift({d: new Date().toISOString(), label: label(runSettings), n, ok, ms: Math.round(total)});
+    store.set('anzan.history', h.slice(0, 50));
+  }
+  paintHist(); show('result');
+}
+$('again').addEventListener('click', () => { Object.assign(S, runSettings); start(); });
+$('retry').addEventListener('click', () => { start(lastWrong.sort(() => Math.random() - .5)); });
+$('back').addEventListener('click', () => show('setup'));
+
+function paintHist(){
+  const h = store.get('anzan.history', []);
+  $('hist').innerHTML = h.length ? h.slice(0, 10).map(r => {
+    const d = new Date(r.d);
+    const ds = `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return `<li><span><span class="d">${ds}</span>　${r.label}</span><b>${r.ok}/${r.n}　${mmss(r.ms)}</b></li>`;
+  }).join('') : '<li><span class="d">まだ記録はありません。</span></li>';
+}
+paintHist();
+
+/* ---------- offline ---------- */
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>
