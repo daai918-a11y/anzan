@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クルーズ用語クイズ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="クルーズ">
+<meta name="theme-color" content="#10283a">
+<style>
+/* 航海日誌の1ページ。紺のインク、海図の薄い青、信号旗の黄を進行表示だけに使う。1列、最大幅560px。通信なしで動くよう端末の書体だけを使う */
+:root{--bg:#e9f0f3;--surface:#fbfdfd;--ink:#10283a;--muted:#536b7a;--line:#c5d3da;--accent:#0b5f80;--flag:#e3ae00;--good:#17794f;--bad:#b83a32;
+--display:"Hiragino Mincho ProN","Yu Mincho",serif;--body:"Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1a25;--surface:#132836;--ink:#e6eff3;--muted:#9ab0bc;--line:#2b4352;--accent:#6cc3e0;--flag:#f0c230;--good:#5fd09c;--bad:#ff8d82}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1a25;--surface:#132836;--ink:#e6eff3;--muted:#9ab0bc;--line:#2b4352;--accent:#6cc3e0;--flag:#f0c230;--good:#5fd09c;--bad:#ff8d82}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.7;padding:20px 16px 48px}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.35}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.head{border-bottom:2px solid var(--ink);padding-bottom:12px}
+.head h1{font-size:1.75rem;font-weight:800}
+.head p{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+</style>
+<header class="head">
+  <h1>クルーズ用語クイズ</h1>
+  <p>船内の用語、場面別の英語、乗船の知識を、目と耳で覚えます。</p>
+</header>
+
+<style>
+.set{display:flex;flex-direction:column;gap:10px}
+.pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.pick>span{min-width:5em}
+.pick button{background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 14px;color:var(--ink)}
+.pick button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cats{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.cat{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:14px 16px}
+.cat:hover{border-color:var(--accent)}
+.cat b{display:block;font-size:1.05rem}
+.cat small{color:var(--muted);font-size:.85rem}
+.cat span.n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.best{font-size:.9rem;color:var(--muted);margin:14px 0 0}
+.voice{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.voice h2{font-size:1.05rem}
+.voice p{margin:0;font-size:.85rem;color:var(--muted)}
+.voice .row{margin-top:0}
+.file{display:inline-flex;align-items:center;border:1px solid var(--ink);border-radius:6px;padding:10px 16px;font-weight:700;cursor:pointer}
+</style>
+<section id="start">
+  <div class="set">
+    <div class="pick" role="group" aria-label="遊び方">
+      <span>遊び方</span>
+      <button type="button" id="m-quiz" data-mode="quiz" aria-pressed="true">4択で答える</button>
+      <button type="button" id="m-ear" data-mode="ear" aria-pressed="false">耳で聞く</button>
+    </div>
+    <div class="pick" role="group" aria-label="出題数">
+      <span>出題数</span>
+      <button type="button" id="len5" data-len="5" aria-pressed="false">5問</button>
+      <button type="button" id="len10" data-len="10" aria-pressed="true">10問</button>
+      <button type="button" id="len20" data-len="20" aria-pressed="false">20問</button>
+      <button type="button" id="len0" data-len="0" aria-pressed="false">全部</button>
+    </div>
+    <div class="pick" role="group" aria-label="読み上げ" id="row-read">
+      <span>読み上げ</span>
+      <button type="button" id="read1" data-read="1" aria-pressed="false">する</button>
+      <button type="button" id="read0" data-read="0" aria-pressed="true">しない</button>
+    </div>
+    <div class="pick" role="group" aria-label="考える時間" id="row-think" hidden>
+      <span>考える時間</span>
+      <button type="button" id="th3" data-think="3" aria-pressed="false">3秒</button>
+      <button type="button" id="th5" data-think="5" aria-pressed="true">5秒</button>
+      <button type="button" id="th8" data-think="8" aria-pressed="false">8秒</button>
+    </div>
+  </div>
+  <div class="cats">
+    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>3分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
+    <button type="button" class="cat" id="cat-term" data-cat="term"><span><b>船内の用語</b><small>説明に合う用語を答える</small></span><span class="n" id="n-term"></span></button>
+    <button type="button" class="cat" id="cat-phrase" data-cat="phrase"><span><b>場面別の英語</b><small>日本語に合う英語を答える</small></span><span class="n" id="n-phrase"></span></button>
+    <button type="button" class="cat" id="cat-fact" data-cat="fact"><span><b>乗船の知識</b><small>ルール、数字、横浜港</small></span><span class="n" id="n-fact"></span></button>
+  </div>
+  <p class="best" id="best"></p>
+  <div class="voice">
+    <h2>読み上げの声</h2>
+    <p id="vpStat">声：端末の内蔵音声</p>
+    <div class="row">
+      <label class="file">声のファイルを読み込む<input id="vpFile" type="file" hidden></label>
+      <button type="button" class="btn ghost" id="vpUse" aria-pressed="false" hidden>VOICEPEAKの声を使う</button>
+      <button type="button" class="btn ghost" id="vpDel" hidden>声を消す</button>
+    </div>
+    <p>声のファイル(cruise_voice.json)は、Macで作ってこの端末に読み込みます。読み込んだ声はこの端末の中だけに保存されます。</p>
+    <p id="offStat"></p>
+  </div>
+</section>
+
+<style>
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--flag);transition:width .25s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 16px;margin-top:14px}
+.q .kind{font-size:.8rem;color:var(--accent);font-weight:700;margin:0 0 4px}
+.q h2{font-size:1.2rem;font-weight:600}
+.q .body{margin:8px 0 0;font-size:1.1rem}
+.opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.opt{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-height:48px;overflow-wrap:anywhere}
+.opt:not(:disabled):hover{border-color:var(--accent)}
+.opt:disabled{cursor:default;color:var(--muted)}
+.opt.ok{border:2px solid var(--good);color:var(--ink);font-weight:700}
+.opt.ng{border:2px solid var(--bad);color:var(--ink);text-decoration:line-through}
+.fb{margin-top:14px;border-left:4px solid var(--line);padding:2px 0 2px 12px}
+.fb.ok{border-color:var(--good)}.fb.ng{border-color:var(--bad)}
+.fb b{display:block}.fb p{margin:2px 0 0;font-size:.95rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:12px 20px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn.ghost[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+</style>
+<section id="quiz" hidden>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="meta"><span id="pos"></span><span id="sc"></span></div>
+  <div class="q">
+    <p class="kind" id="kind"></p>
+    <h2 id="prompt"></h2>
+    <p class="body" id="qbody"></p>
+  </div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb" hidden><b id="fbh"></b><p id="fbt"></p></div>
+  <div class="row">
+    <button type="button" class="btn ghost" id="speak" hidden>英語を聞く</button>
+    <button type="button" class="btn" id="next" hidden>次の問題へ</button>
+    <button type="button" class="btn ghost" id="quit1">やめる</button>
+  </div>
+</section>
+
+<style>
+.state{font-size:.85rem;color:var(--muted);margin:14px 0 0;min-height:1.7em;font-variant-numeric:tabular-nums}
+.ans{margin-top:14px;border-left:4px solid var(--good);padding:2px 0 2px 12px;min-height:3.4em}
+.ans b{display:block;font-size:.8rem;color:var(--muted)}
+.ans p{margin:2px 0 0;font-size:1.1rem;overflow-wrap:anywhere}
+</style>
+<section id="ear" hidden>
+  <div class="bar"><i id="eprog"></i></div>
+  <div class="meta"><span id="epos"></span><span id="ekindr"></span></div>
+  <div class="q">
+    <p class="kind" id="ekind"></p>
+    <h2 id="eprompt"></h2>
+    <p class="body" id="ebody"></p>
+  </div>
+  <p class="state" id="estate" aria-live="polite"></p>
+  <div class="ans"><b>答え</b><p id="eans"></p></div>
+  <div class="row">
+    <button type="button" class="btn" id="epause">一時停止</button>
+    <button type="button" class="btn ghost" id="eagain">もう一度</button>
+    <button type="button" class="btn ghost" id="enext">次へ</button>
+    <button type="button" class="btn ghost" id="quit2">やめる</button>
+  </div>
+</section>
+
+<style>
+.res{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px 16px}
+.res .big{font-family:var(--display);font-size:2.6rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.res .big small{font-size:1rem;color:var(--muted);font-family:var(--body);font-weight:400}
+.rev{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
+.rev li{border-left:4px solid var(--bad);padding-left:12px;font-size:.95rem}
+.rev li b{display:block}
+.rev li span{color:var(--muted)}
+</style>
+<section id="result" hidden>
+  <div class="res">
+    <div class="big"><span id="rs"></span> <small id="rp"></small></div>
+    <p id="rmsg" style="margin:8px 0 0"></p>
+    <h2 id="revh" style="font-size:1.05rem;margin-top:18px">まちがえた問題</h2>
+    <ul class="rev" id="rev"></ul>
+  </div>
+  <div class="row">
+    <button type="button" class="btn" id="again">同じ分野でもう一度</button>
+    <button type="button" class="btn ghost" id="home">分野を選び直す</button>
+  </div>
+</section>
+
+<style>
+.foot{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
+</style>
+<p class="foot">問題は、るるぶのクルーズ特集を読んでまとめた学習ノートから作りました。数字やルールは誌面の記載で、船会社や時期によって変わります。乗る船の公式案内で確かめてください。</p>
+
+</main>
+<script>
+/*DATA-START*/
+// g: 選択肢を同じ仲間から作るための分類
+const TERMS=[
+{g:"fac",t:"レセプション",e:"Reception Desk",d:"ホテルのフロントにあたる総合窓口。会計やカードの不具合もここで扱う"},
+{g:"fac",t:"シアター",e:"Theater",d:"ショーや歓迎パーティーを行う、船内でいちばん大きな会場"},
+{g:"fac",t:"ライブラリー",e:"Library",d:"本を読んだり借りたりできる図書室"},
+{g:"fac",t:"ジョギングトラック",e:"Jogging Track",d:"上層デッキなどにある、走るための周回コース"},
+{g:"fac",t:"キッズクラブ",e:"Kids Club",d:"保育スタッフが子どもを年齢別に預かる施設"},
+{g:"fac",t:"デューティフリー",e:"Duty Free Shop",d:"酒類や香水などを免税で売る店"},
+{g:"fac",t:"医務室",e:"Medical Center",d:"急な病気やけがに対応する船内の診療施設"},
+{g:"fac",t:"ピアノバー",e:"Piano Bar",d:"生演奏を聴きながら飲み物を楽しめるバー"},
+{g:"cab",t:"内側客室",e:"Inside Cabin",d:"窓のない客室。料金がいちばん安い"},
+{g:"cab",t:"海側客室",e:"Outside View Cabin",d:"窓はあるがベランダのない客室"},
+{g:"cab",t:"ベランダ付客室",e:"Cabin with Veranda",d:"寝室に外へ出られるベランダが付いた客室"},
+{g:"cab",t:"スイート客室",e:"Suite Cabin",d:"寝室のほかに居間もある広い客室"},
+{g:"cab",t:"セーフティボックス",e:"Safety Box",d:"自分で番号を設定して使う客室の金庫"},
+{g:"cab",t:"ミニバー",e:"Mini Bar",d:"飲み物の入った客室の冷蔵庫"},
+{g:"cab",t:"ルームサービス",e:"Room Service",d:"食事や飲み物を客室まで運んでもらうサービス"},
+{g:"cab",t:"アメニティ",e:"Amenities",d:"石けんやシャンプーなど客室の備え付け品"},
+{g:"food",t:"メインダイニング",e:"Main Dining",d:"朝昼夕に開く、船の中心となるレストラン"},
+{g:"food",t:"スペシャリティレストラン",e:"Specialty Restaurant",d:"席料などがかかる有料の専門レストラン"},
+{g:"food",t:"フィクストシーティング",e:"Fixed Seating",d:"夕食の時間とテーブルがあらかじめ決まっている方式"},
+{g:"food",t:"フリーシーティング",e:"Open Seating",d:"食事の時間も席も自分で自由に決められる方式"},
+{g:"food",t:"ブッフェレストラン",e:"Buffet Restaurant",d:"並んだ料理を自分で取り分ける形式のレストラン"},
+{g:"food",t:"コンチネンタルブレックファースト",e:"Continental Breakfast",d:"パンと飲み物が中心の軽い朝食"},
+{g:"food",t:"アメリカンブレックファースト",e:"American Breakfast",d:"卵料理やソーセージなど温かい料理が付く朝食"},
+{g:"food",t:"アーリーバード",e:"Early Bird",d:"早起きの人向けに朝6時ごろから出る軽い朝食"},
+{g:"food",t:"ハーフポーション",e:"Half Portion",d:"料理の量を半分にしてもらう頼み方"},
+{g:"food",t:"キャプテンズテーブル",e:"Captain's Table",d:"船長が招待客と一緒に夕食をとる大きなテーブル"},
+{g:"ev",t:"ウェルカムパーティー",e:"Captain's Welcome Party",d:"乗船して2日目か3日目ごろに開かれる、船長主催の歓迎会"},
+{g:"ev",t:"フェアウェルパーティー",e:"Farewell Party",d:"航海の後半に開かれるお別れの会"},
+{g:"ev",t:"リピーターズパーティー",e:"Repeaters' Party",d:"同じ船会社に2回目以降乗る人のための集まり"},
+{g:"ev",t:"プロダクションショー",e:"Production Show",d:"専属の歌手とダンサーが演じる舞台"},
+{g:"ev",t:"デッキパーティー",e:"Deck Party",d:"出航のときなどに屋外デッキで開く催し"},
+{g:"ev",t:"エクスカーション",e:"Excursion",d:"寄港地をめぐる観光ツアー"},
+{g:"port",t:"バゲージタグ",e:"Baggage Tag",d:"乗船時に預ける荷物に付ける、客室番号入りの札"},
+{g:"port",t:"下船タグ",e:"Landing Tag",d:"下船の時間帯ごとに色と番号で分けられた荷物札"},
+{g:"port",t:"ポートエージェント",e:"Port Agent",d:"寄港地で船の手続きや手配を引き受ける代理店"},
+{g:"port",t:"ポーター",e:"Porter",d:"港でスーツケースの積み下ろしをする係"},
+{g:"port",t:"精算書",e:"Statement",d:"船内で使った金額が日付つきで載る明細"},
+{g:"port",t:"健康質問表",e:"Health Questionnaire",d:"チェックインのときに体調を申告する書類"},
+{g:"port",t:"シャトルバス",e:"Shuttle Bus",d:"港と街の中心を行き来する送迎バス"},
+{g:"port",t:"セキュリティコントロール",e:"Security Control",d:"乗り降りのたびにカードで記録をとる検問"}
+];
+const PHRASES=[
+{j:"毛布をもう1枚ください。",e:"Could I have another blanket, please?"},
+{j:"カードキーが使えません。",e:"My key card doesn't work."},
+{j:"トイレの水が流れません。",e:"The toilet won't flush."},
+{j:"シャワーのお湯が出ません。",e:"There's no hot water in the shower."},
+{j:"洗濯物はいつ仕上がりますか。",e:"When will my laundry be ready?"},
+{j:"明細書をください。",e:"Could I have a copy of my statement, please?"},
+{j:"明細に間違いがあるようです。",e:"I think there's a mistake on my statement."},
+{j:"クレジットカードで支払いたいです。",e:"I'd like to pay by credit card."},
+{j:"窓際の2名席をお願いします。",e:"A table for two by the window, please."},
+{j:"ワインリストを見せてください。",e:"May I see the wine list?"},
+{j:"おすすめは何ですか。",e:"What do you recommend?"},
+{j:"減塩にしてもらえますか。",e:"Could you make it low-sodium?"},
+{j:"おかわりをお願いします。",e:"Another one, please."},
+{j:"この席は空いていますか。",e:"Is this seat taken?"},
+{j:"次のショーは何時に始まりますか。",e:"What time does the next show start?"},
+{j:"写真を撮ってもいいですか。",e:"May I take pictures?"},
+{j:"何時までに船に戻ればいいですか。",e:"What time do we have to be back on board?"},
+{j:"パスポートは持っていく必要がありますか。",e:"Do I need to bring my passport?"},
+{j:"どこで両替できますか。",e:"Where can I exchange money?"},
+{j:"どれくらい時間がかかりますか。",e:"How long does it take?"}
+];
+// a: 正解, x: 誤答3つ, n: 解説, eq/ea: 耳で聞くときの問いと答え(選択肢がないと成り立たない問題だけ)
+const FACTS=[
+{q:"船内のカジノが営業するのはいつ?",a:"公海上を航海しているあいだ",x:["港に停泊しているあいだ","寄港地に着いた日の夜","24時間いつでも"],n:"営業は航海中の公海上に限られます。場内の写真撮影も禁止です。"},
+{q:"船長主催のウェルカムパーティーの日に、ふつう指定される服装は?",a:"フォーマル",x:["カジュアル","スマートカジュアル","指定なし"],n:"この日のドレスコードはフォーマル指定が通例です。"},
+{q:"寄港地での最終乗船時刻は、出航時刻のどれくらい前に設定される?",a:"30〜60分前",x:["5〜10分前","2〜3時間前","出航時刻ちょうど"],n:"出航時刻は船が離れる時刻で、乗り込める最終時刻ではありません。"},
+{q:"客室のセーフティボックスは、ふつう何桁の番号を設定する?",a:"4桁",x:["3桁","6桁","8桁"],n:"自分で4桁を設定します。最終日の取り出し忘れに注意。"},
+{q:"船内の免税店で買ったお酒はどうなる?",a:"下船まで船が預かる",x:["その場で開けて飲める","客室にすぐ届く","寄港地の港で受け取る"],n:"購入した酒類は下船時まで保管され、船内では開けられません。"},
+{q:"下船のとき、スーツケースはどうする?",a:"前夜に客室前の廊下へ出しておく",x:["当日の朝に自分でターミナルまで運ぶ","レセプションに並べて預ける","客室に置いたまま下船する"],n:"バゲージアウトと呼びます。下船タグを付けて廊下へ出すと、翌朝ターミナルに下ろしてくれます。"},
+{q:"自動で加算されるチップの目安は、1泊あたりどれくらい?",a:"10〜25ドル",x:["1〜2ドル","50〜80ドル","100ドル以上"],n:"船会社や客室の区分で変わります。代金に含まれる船や、チップ不要の船もあります。"},
+{q:"アメリカ系の船会社で、船内の通貨として基本になるのは?",a:"米ドル",x:["ユーロ","日本円","寄港地ごとの通貨"],n:"ヨーロッパ系の船会社ではユーロ表記が基本です。"},
+{q:"右舷を英語で何という?",a:"スターボードサイド",x:["ポートサイド","バウ","スターン"],n:"左舷がポートサイドです。接岸の向きは港の事情で変わります。"},
+{q:"左舷を英語で何という?",a:"ポートサイド",x:["スターボードサイド","ブリッジ","デッキサイド"],n:"名前のとおり港に接する側という意味ですが、実際の接岸は港によって変わります。"},
+{q:"ドレスコードのスマートカジュアルと、ほぼ同じ意味で使われる言葉は?",a:"インフォーマル",x:["フォーマル","リゾートカジュアル","セミフォーマルより上"],n:"高級レストランに出かけるくらいの、上品な装いです。"},
+{q:"船内の医務室について正しいのは?",a:"自費診療なので旅行保険が必要",x:["診療はすべて無料","健康保険証がそのまま使える","医務室のない船が多い"],n:"医務室は必ずありますが、費用は自己負担です。",eq:"船内の医務室の診療費は、どういう扱い?",ea:"自費診療です。旅行保険が必要です。"},
+{q:"1人で客室を使うと、料金はふつうどうなる?",a:"追加料金がかかる",x:["半額になる","変わらない","1人では予約できない"],n:"客室は2名利用が原則です。シングル客室を備えた船も出てきています。"},
+{q:"クルーズカードの役割に入らないものは?",a:"パスポートの代わり",x:["身分証","客室の鍵","船内での会計"],n:"身分証、鍵、会計の3役を兼ねますが、パスポートの代わりにはなりません。",eq:"クルーズカードが兼ねる3つの役割は?",ea:"身分証、客室の鍵、船内での会計です。パスポートの代わりにはなりません。"},
+{q:"客室の壁やドアにマグネットが使えるのはなぜ?",a:"船が鉄でできているから",x:["壁に磁石が埋め込まれているから","専用のボードがあるから","木の壁だから"],n:"船内新聞を貼ったり、ストラップを掛けたりできます。"},
+{q:"持ち物に蛍光ペンがすすめられている理由は?",a:"船内新聞の予定に印を付けるため",x:["荷物の札に名前を書くため","精算書に署名するため","チップの封筒に書くため"],n:"催しが同じ時間帯に重なるので、前夜に印を付けて予定を立てます。"},
+{q:"船内新聞が客室に届くのはいつ?",a:"前日の夜",x:["当日の昼","下船の朝だけ","乗船時に全日分まとめて"],n:"翌日の催し、営業時間、集合時刻などが載っています。"},
+{q:"客室で喫煙のルールを破るとどうなることがある?",a:"次の寄港地で下船させられる",x:["注意されるだけで終わる","喫煙できる客室に移される","罰金を払えば許される"],n:"安全運航のため、喫煙は決められた場所だけです。"},
+{q:"外国船の乗船料金の決まり方は?",a:"予約の時期や混み具合で変わる変動制",x:["1年を通じて同じ","出航日に近いほど必ず高い","抽選で決まる"],n:"発売直後の早期割引と、出航間際の値下げが狙い目とされます。"},
+{q:"横浜ハンマーヘッド(新港ふ頭客船ターミナル)が開業したのは?",a:"2019年",x:["2002年","2012年","2024年"],n:"これで横浜港の客船ターミナルは3か所になりました。"},
+{q:"横浜港の客船ターミナルに入らないものは?",a:"本牧ふ頭",x:["大さん橋","新港ふ頭","大黒ふ頭"],n:"客船ターミナルは大さん橋、新港ふ頭、大黒ふ頭の3か所です。",eq:"横浜港の客船ターミナル3か所はどこ?",ea:"大さん橋、新港ふ頭、大黒ふ頭です。"},
+{q:"氷川丸が係留されている公園は?",a:"山下公園",x:["臨港パーク","港の見える丘公園","象の鼻パーク"],n:"関東大震災のがれきを埋め立てて造られた公園です。"},
+{q:"船内のインターネットについて正しいのは?",a:"有料のことが多く、衛星回線を使う",x:["どの船でも無料で使い放題","海の上では一切使えない","客室の電話線で接続する"],n:"スターリンクの導入で速度は良くなってきています。",eq:"船内のインターネットは、どんな回線を使う?",ea:"衛星回線です。有料のことが多いです。"},
+{q:"量の多い料理を少なめにしてほしいとき、注文で伝える言葉は?",a:"ハーフポーション",x:["アーリーバード","フリーシーティング","テーブルチャージ"],n:"スモールポーションとも言えます。"},
+{q:"飛行機と比べたとき、船に持ち込む荷物の重さは?",a:"基本的に重量制限がない",x:["1人20キロまで","1人10キロまで","飛行機と同じ制限"],n:"ただし港までの飛行機には制限があるので注意が要ります。"}
+];
+// 読み上げで読み間違えやすい語を、かなに直す
+const READ=[["右舷","うげん"],["左舷","さげん"],["公海上","こうかいじょう"],["大さん橋","おおさんばし"],["新港ふ頭","しんこうふとう"],["大黒ふ頭","だいこくふとう"],["氷川丸","ひかわまる"],["荷物札","にもつふだ"],["入りの札","入りのふだ"],["下船","げせん"],["酒類","しゅるい"],["1泊","いっぱく"],["米ドル","べいドル"],["3役","さんやく"],["3か所","さんかしょ"],["何桁","なんけた"],["4桁","よんけた"],["2名","にめい"],["1人","ひとり"],["朝昼夕","あさひるゆう"],["居間","いま"],["生演奏","なまえんそう"],["窓際","まどぎわ"],["寄港地","きこうち"],["係留","けいりゅう"],["接岸","せつがん"]];
+function sayify(s){
+  s=s.replace(/\(.*?\)/g,"").replace(/[「」]/g,"").replace(/〜/g,"から").replace(/[?\uFF1F]/g,"\uFF1F").replace(/\s+/g,"");
+  READ.forEach(function(p){s=s.split(p[0]).join(p[1])});
+  return s.replace(/。+/g,"。").replace(/。\uFF1F/g,"\uFF1F");
+}
+function pad(n){return String(n).padStart(2,"0")}
+function buildAll(){
+  const out=[];
+  TERMS.forEach(function(t,i){out.push({id:"t"+pad(i+1),c:"term",kind:"船内の用語",prompt:"次の説明に合う用語は?",body:t.d,a:t.t,
+    pool:TERMS.filter(function(o){return o.g===t.g&&o!==t}).map(function(o){return o.t}),
+    n:t.t+"("+t.e+")。"+t.d+"。",ea:t.t+"("+t.e+")",
+    sq:sayify("次の説明に合う用語は何でしょう。"+t.d+"。"),sa:sayify("答えは、"+t.t+"。"),alang:"ja"})});
+  PHRASES.forEach(function(p,i){out.push({id:"p"+pad(i+1),c:"phrase",kind:"場面別の英語",prompt:"英語で言うと?",body:p.j,a:p.e,
+    pool:PHRASES.filter(function(o){return o!==p}).map(function(o){return o.e}),
+    n:"",ea:p.e,sq:sayify("英語で言ってみましょう。"+p.j),sa:p.e,alang:"en"})});
+  FACTS.forEach(function(f,i){const ea=f.ea||(f.a+"。"+f.n);out.push({id:"f"+pad(i+1),c:"fact",kind:"乗船の知識",prompt:f.q,body:"",a:f.a,
+    pool:f.x,n:f.n,eprompt:f.eq||f.q,ea:ea,sq:sayify(f.eq||f.q),sa:sayify("答えは、"+ea),alang:"ja"})});
+  return out;
+}
+/*DATA-END*/
+
+const ALL=buildAll();
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+
+/* ---------- 設定(この端末だけに保存) ---------- */
+const SKEY="cruise-quiz-set",BKEY="cruise-quiz-best";
+let S={mode:"quiz",len:10,read:0,think:5,vp:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+function loadBest(){try{return JSON.parse(localStorage.getItem(BKEY))||{}}catch(e){return {}}}
+function saveBest(b){try{localStorage.setItem(BKEY,JSON.stringify(b))}catch(e){}}
+
+/* ---------- 音(VOICEPEAKの声があればそれを、なければ端末の内蔵音声) ---------- */
+const player=new Audio();let clips=new Map(),curFin=null,ttsFin=null,unlocked=false;
+function silentUrl(){const n=400,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function unlock(){ // 最初のタップで音を出せる状態にする(iPhone向け)
+  if(unlocked)return;unlocked=true;
+  try{player.src=silentUrl();const p=player.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+function stopSound(){
+  try{player.pause()}catch(e){}
+  if(curFin)curFin();
+  try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}
+  if(ttsFin)ttsFin();
+}
+function playBuf(buf){
+  return new Promise(res=>{
+    let done=false,url="";
+    const fin=()=>{if(done)return;done=true;if(curFin===fin)curFin=null;try{URL.revokeObjectURL(url)}catch(e){}res()};
+    try{
+      url=URL.createObjectURL(new Blob([buf],{type:"audio/mp4"}));
+      curFin=fin;player.onended=fin;player.onerror=fin;player.src=url;
+      const p=player.play();if(p&&p.catch)p.catch(fin);
+    }catch(e){fin()}
+  });
+}
+function tts(text,lang){
+  return new Promise(res=>{
+    if(!("speechSynthesis" in window)||!text)return res();
+    let done=false,tm=0;
+    const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(ttsFin===fin)ttsFin=null;res()};
+    try{
+      const u=new SpeechSynthesisUtterance(text);u.lang=lang==="en"?"en-US":"ja-JP";u.rate=lang==="en"?0.9:1;
+      u.onend=fin;u.onerror=fin;ttsFin=fin;tm=setTimeout(fin,4000+text.length*350);
+      speechSynthesis.speak(u);
+    }catch(e){fin()}
+  });
+}
+function speak(id,text,lang){
+  stopSound();
+  if(S.vp&&clips.has(id))return playBuf(clips.get(id));
+  return tts(text,lang);
+}
+function idb(mode,fn){
+  return new Promise((res,rej)=>{
+    try{
+      const o=indexedDB.open("cruise-quiz",1);
+      o.onupgradeneeded=()=>o.result.createObjectStore("kv");
+      o.onerror=()=>rej(o.error);
+      o.onsuccess=()=>{try{const tx=o.result.transaction("kv",mode),r=fn(tx.objectStore("kv"));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)}catch(e){rej(e)}};
+    }catch(e){rej(e)}
+  });
+}
+const NEED=ALL.length*2;
+function paintVp(msg){
+  const n=clips.size;
+  $("vpStat").textContent=msg||(n?"VOICEPEAKの声："+n+"個 読み込み済み"+(n<NEED?"(全"+NEED+"個のうち。足りない分は内蔵音声で読みます)":""):"声：端末の内蔵音声");
+  $("vpUse").hidden=!n;$("vpDel").hidden=!n;
+  $("vpUse").setAttribute("aria-pressed",!!(S.vp&&n));
+  $("vpUse").textContent=S.vp&&n?"VOICEPEAKの声を使用中":"VOICEPEAKの声を使う";
+}
+$("vpUse").addEventListener("click",()=>{unlock();S.vp=!S.vp;save();paintVp();if(S.vp){const q=ALL[0];speak(q.id+"a",q.sa,q.alang)}else stopSound()});
+$("vpDel").addEventListener("click",async()=>{stopSound();clips=new Map();S.vp=false;save();try{await idb("readwrite",s=>s.delete("vp"))}catch(e){}paintVp()});
+$("vpFile").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  paintVp("読み込み中…");
+  try{
+    const j=JSON.parse(await f.text());if(!j||j.set!=="cruise"||!j.clips)throw new Error("format");
+    const obj={},m=new Map();
+    for(const k of Object.keys(j.clips)){const bin=atob(j.clips[k]),u=new Uint8Array(bin.length);for(let x=0;x<bin.length;x++)u[x]=bin.charCodeAt(x);obj[k]=u.buffer;m.set(k,u.buffer)}
+    if(!m.size)throw new Error("empty");
+    clips=m;S.vp=true;save();
+    let kept=true;try{await idb("readwrite",s=>s.put(obj,"vp"))}catch(e2){kept=false}
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e3){}
+    paintVp(kept?"":"読み込みましたが、端末に保存できませんでした。アプリを閉じると声が消えます。");
+  }catch(err){paintVp("読み込めませんでした。cruise_voice.json を選んでください。")}
+  try{e.target.value=""}catch(e4){}
+});
+(async()=>{try{const obj=await idb("readonly",s=>s.get("vp"));if(obj)clips=new Map(Object.entries(obj))}catch(e){}paintVp()})();
+
+/* ---------- 出題 ---------- */
+function draw(cat,n){
+  const pool=ALL.filter(q=>cat==="all"||q.c===cat);
+  if(!n||n>=pool.length)return shuffle(pool);
+  if(cat!=="all")return pick(pool,n);
+  const by={term:[],phrase:[],fact:[]};shuffle(pool).forEach(q=>by[q.c].push(q));
+  const out=[],keys=["term","phrase","fact"];let i=0;
+  while(out.length<n&&keys.some(k=>by[k].length)){const k=keys[i%3];if(by[k].length)out.push(by[k].pop());i++}
+  return shuffle(out);
+}
+let cat="all",set=[],idx=0,score=0,wrong=[],tok=0,paused=false;
+function show(id){["start","quiz","ear","result"].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
+function showBest(){
+  const b=loadBest(),names={all:"ぜんぶ",term:"用語",phrase:"英語",fact:"知識"};
+  const parts=Object.keys(names).filter(k=>b[k]!=null).map(k=>names[k]+" "+b[k]+"%");
+  $("best").textContent=parts.length?"4択の最高正答率  "+parts.join(" / "):"";
+}
+function paintSet(){
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===S.mode));
+  document.querySelectorAll("[data-len]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.len===+S.len));
+  document.querySelectorAll("[data-read]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.read===+S.read));
+  document.querySelectorAll("[data-think]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.think===+S.think));
+  $("row-read").hidden=S.mode!=="quiz";$("row-think").hidden=S.mode!=="ear";
+}
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{S.mode=b.dataset.mode;save();paintSet()}));
+document.querySelectorAll("[data-len]").forEach(b=>b.addEventListener("click",()=>{S.len=+b.dataset.len;save();paintSet()}));
+document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",()=>{S.read=+b.dataset.read;save();paintSet();if(S.read)unlock()}));
+document.querySelectorAll("[data-think]").forEach(b=>b.addEventListener("click",()=>{S.think=+b.dataset.think;save();paintSet()}));
+function begin(){unlock();stopSound();tok++;set=draw(cat,S.len);idx=0;score=0;wrong=[];if(S.mode==="ear"){show("ear");paused=false;earRun()}else{show("quiz");render()}}
+document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{cat=b.dataset.cat;begin()}));
+function goHome(){tok++;stopSound();showBest();show("start")}
+$("quit1").addEventListener("click",goHome);$("quit2").addEventListener("click",goHome);
+$("again").addEventListener("click",begin);$("home").addEventListener("click",goHome);
+
+/* ---------- 4択 ---------- */
+function render(){
+  const q=set[idx];
+  $("prog").style.width=(idx/set.length*100)+"%";
+  $("pos").textContent=(idx+1)+" / "+set.length+" 問";
+  $("sc").textContent="正解 "+score;
+  $("kind").textContent=q.kind;$("prompt").textContent=q.prompt;$("qbody").textContent=q.body;$("qbody").hidden=!q.body;
+  $("fb").hidden=true;$("next").hidden=true;$("speak").hidden=true;
+  const box=$("opts");box.textContent="";
+  shuffle([q.a,...pick(q.pool,3)]).forEach((o,i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="opt";b.id="opt"+i;b.textContent=o;
+    if(q.c==="phrase")b.lang="en";
+    b.addEventListener("click",()=>answer(o,b));
+    box.appendChild(b);
+  });
+  if(S.read)speak(q.id+"q",q.sq,"ja");
+}
+function answer(o,btn){
+  const q=set[idx],ok=o===q.a;
+  [...$("opts").children].forEach(b=>{b.disabled=true;if(b.textContent===q.a)b.classList.add("ok")});
+  if(ok)score++;else{btn.classList.add("ng");wrong.push({q:q.prompt+(q.body?" "+q.body:""),a:q.a,n:q.n})}
+  $("fb").className="fb "+(ok?"ok":"ng");
+  $("fbh").textContent=ok?"正解":"不正解。正しくは「"+q.a+"」";
+  $("fbt").textContent=q.n;
+  $("fb").hidden=false;
+  $("sc").textContent="正解 "+score;
+  $("speak").hidden=q.c!=="phrase";
+  $("next").textContent=idx+1<set.length?"次の問題へ":"結果を見る";
+  $("next").hidden=false;$("next").focus();
+  if(S.read)speak(q.id+"a",q.sa,q.alang);
+}
+$("speak").addEventListener("click",()=>{unlock();const q=set[idx];speak(q.id+"a",q.sa,q.alang)});
+$("next").addEventListener("click",()=>{stopSound();idx++;idx<set.length?render():finish()});
+function finish(){
+  const pct=Math.round(score/set.length*100);
+  $("rs").textContent=score+" / "+set.length;
+  $("rp").textContent="正答率 "+pct+"%";
+  $("rmsg").textContent=pct===100?"全問正解です。":pct>=80?"よく定着しています。まちがえた問題だけ見直しましょう。":pct>=50?"半分以上できています。下の見直しを読んでから、もう一度どうぞ。":"まず下の見直しを読んで、同じ分野をもう一度試してください。";
+  const ul=$("rev");ul.textContent="";
+  $("revh").hidden=!wrong.length;
+  wrong.forEach(w=>{const li=document.createElement("li"),b=document.createElement("b"),s=document.createElement("span");b.textContent=w.q;s.textContent="正解: "+w.a+(w.n&&w.n!==w.a?"  "+w.n:"");li.append(b,s);ul.appendChild(li)});
+  const best=loadBest();if(best[cat]==null||pct>best[cat]){best[cat]=pct;saveBest(best)}
+  show("result");
+}
+
+/* ---------- 耳で聞く(問い → 考える時間 → 答え を自動でくり返す) ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function earRun(){
+  const my=++tok;stopSound();
+  $("epause").textContent="一時停止";
+  while(idx<set.length){
+    const q=set[idx];
+    $("eprog").style.width=(idx/set.length*100)+"%";
+    $("epos").textContent=(idx+1)+" / "+set.length+" 問";$("ekindr").textContent=S.vp&&clips.size?"VOICEPEAKの声":"内蔵音声";
+    $("ekind").textContent=q.kind;$("eprompt").textContent=q.c==="fact"?q.eprompt:q.prompt;$("ebody").textContent=q.body;$("ebody").hidden=!q.body;
+    $("eans").textContent="";$("estate").textContent="問題を読んでいます";
+    await speak(q.id+"q",q.sq,"ja");if(my!==tok)return;
+    for(let s=S.think;s>0;s--){$("estate").textContent="考える時間 あと"+s+"秒";await wait(1000);if(my!==tok)return}
+    $("estate").textContent="答えを読んでいます";$("eans").textContent=q.ea;$("eans").lang=q.alang==="en"?"en":"ja";
+    await speak(q.id+"a",q.sa,q.alang);if(my!==tok)return;
+    $("estate").textContent="";
+    await wait(1200);if(my!==tok)return;
+    idx++;
+  }
+  $("rs").textContent=set.length+"問";$("rp").textContent="聞き終わりました";
+  $("rmsg").textContent="同じ分野をもう一度聞くと、順番が入れ替わります。";
+  $("revh").hidden=true;$("rev").textContent="";
+  show("result");
+}
+$("epause").addEventListener("click",()=>{
+  unlock();
+  if(paused){paused=false;earRun()}
+  else{paused=true;tok++;stopSound();$("estate").textContent="一時停止中";$("epause").textContent="再開する"}
+});
+$("eagain").addEventListener("click",()=>{unlock();paused=false;earRun()});
+$("enext").addEventListener("click",()=>{unlock();paused=false;idx=Math.min(idx+1,set.length);earRun()});
+
+/* ---------- 起動 ---------- */
+$("n-term").textContent=ALL.filter(q=>q.c==="term").length+"問";
+$("n-phrase").textContent=ALL.filter(q=>q.c==="phrase").length+"問";
+$("n-fact").textContent=ALL.filter(q=>q.c==="fact").length+"問";
+$("n-all").textContent=ALL.length+"問";
+paintSet();showBest();
+// 通信なしでも開けるよう、この端末にアプリを保存する(公開先で開いたときだけ働く)
+try{
+  if("serviceWorker" in navigator&&/github\.io$/.test(location.hostname)){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+    navigator.serviceWorker.ready.then(()=>{$("offStat").textContent="このアプリは端末に保存済みです。通信なしでも開けます。"}).catch(()=>{});
+  }
+}catch(e){}
+</script>
+</body>
+</html>
