@@ -90,6 +90,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 .chip:disabled{opacity:.4}
 .vbox{margin-top:14px}
 .vbox .ghost{margin-top:10px}
+#vin{color:transparent;caret-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -127,6 +128,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="chip sm" data-v="speakQ" aria-pressed="false">問題を読み上げる</button>
     <button class="chip sm" data-v="voiceAns" aria-pressed="false">声で答える</button>
     <button class="chip sm" data-v="hideQ" aria-pressed="false">問題を画面に出さない</button>
+    <button class="chip sm" data-v="autoMic" aria-pressed="false" hidden>マイクを自動で開く（試験）</button>
   </div>
   <div class="chips" id="rates" style="margin-top:8px" hidden>
     <button class="chip sm" data-r="0.8">ゆっくり</button>
@@ -156,6 +158,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
   <div class="vbox" id="vbox" hidden>
     <input id="vin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="ここをタップ → マイクで答える" aria-label="声で答える欄">
     <button class="ghost" id="vpass">パス</button>
+    <p class="note" id="micStat"></p>
   </div>
   <div class="pad" id="pad">
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
@@ -205,7 +208,7 @@ const mmss = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60) + ':
 const rnd = n => Math.floor(Math.random()*n);
 
 /* ---------- settings ---------- */
-let S = Object.assign({ops:['+'], aMin:2, aMax:2, bMin:2, bMax:2, n:10, speakQ:false, voiceAns:false, hideQ:false, rate:1, vp:false}, store.get('anzan.settings', {}));
+let S = Object.assign({ops:['+'], aMin:2, aMax:2, bMin:2, bMax:2, n:10, speakQ:false, voiceAns:false, hideQ:false, rate:1, vp:false, autoMic:false}, store.get('anzan.settings', {}));
 for (const id of ['aMin','aMax','bMin','bMax']) {
   $(id).innerHTML = [1,2,3,4,5,6].map(d => `<option value="${d}">${d}桁</option>`).join('');
   $(id).value = S[id];
@@ -248,6 +251,8 @@ paintOps(); paintCounts(); save();
 /* ---------- voice ---------- */
 let webOK = false, ttsNS = null, jaVoice = null, speakSeq = 0;
 let consumed = 0, vTimer = null, listening = false, askTk = 0, runId = 0;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let rec = null, recOn = false, recWant = false, recText = '', recBaseText = '', recQuick = 0, micMsg = '';
 try { webOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window; } catch (e) {}
 function pickVoice(){ try { const v = speechSynthesis.getVoices().filter(x => /^ja/i.test(x.lang)); jaVoice = v.find(x => x.localService) || v[0] || null; } catch (e) {} }
 if (webOK) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
@@ -378,6 +383,7 @@ $('vpFile').addEventListener('change', async e => {
 function paintVoice(){
   for (const b of $('voice').children) b.setAttribute('aria-pressed', !!S[b.dataset.v]);
   $('voice').querySelector('[data-v=hideQ]').disabled = !S.speakQ;
+  const am = $('voice').querySelector('[data-v=autoMic]'); am.hidden = !SR; am.disabled = !S.voiceAns;
   for (const b of $('rates').children) b.setAttribute('aria-pressed', +b.dataset.r === S.rate);
   $('rates').hidden = !S.speakQ;
 }
@@ -415,31 +421,54 @@ function setupVoiceRun(){
   const V = runSettings; runId++;
   $('vbox').hidden = !V.voiceAns; $('pad').hidden = !!V.voiceAns; $('say').hidden = !V.speakQ;
   $('vin').value = ''; consumed = 0;
-  if (V.voiceAns) { try { $('vin').focus(); } catch (e) {} }
+  recWant = !!(V.voiceAns && V.autoMic && SR); recQuick = 0; micMsg = '';
+  if (recWant) recStart(); else if (V.voiceAns) { try { $('vin').focus(); } catch (e) {} }
+  paintMic();
 }
 function askVoice(p){
   const V = runSettings, tk = ++askTk;
   listening = false; clearTimeout(vTimer);
   $('qtext').classList.toggle('veil', !!(V.speakQ && V.hideQ));
-  const arm = () => { if (tk !== askTk || waiting) return; consumed = $('vin').value.length; listening = true; if (!typed) t0 = performance.now(); };
+  const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; recBaseText = recText; listening = true; if (!typed) t0 = performance.now(); };
   if (V.speakQ) speak(sayQ(p), partsQ(p)).then(arm); else arm();
 }
 function doCmd(c){
-  consumed = $('vin').value.length; clearTimeout(vTimer);
+  consumed = $('vin').value.length; recBaseText = recText; clearTimeout(vTimer);
   if (c === 'end') return finish();
   typed = ''; paintAns();
   if (c === 'again') return askVoice(Q[i]);
   judge();
 }
-$('vin').addEventListener('input', () => {
+$('vin').addEventListener('input', () => { const v = $('vin').value; if (v.length < consumed) consumed = 0; heard(v.slice(consumed)); });
+function heard(tail){
   if (waiting || !listening) return;
-  const v = $('vin').value; if (v.length < consumed) consumed = 0;
-  const r = parseSpoken(v.slice(consumed));
+  const r = parseSpoken(tail);
   clearTimeout(vTimer);
   if (r.cmd) return doCmd(r.cmd);
   if (r.n != null) { typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, 1100); }
   else { typed = ''; paintAns(); }
-});
+}
+function paintMic(){ $('micStat').textContent = recOn ? 'マイク：聞いています。数字を言ってください。' : micMsg; }
+function recStart(){
+  if (!SR || recOn) return;
+  const fail = 'マイクを自動で開けませんでした。解答欄をタップして、キーボードのマイクで答えてください。';
+  try {
+    rec = new SR(); rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = true;
+    const born = Date.now();
+    rec.onresult = e => { let s = ''; for (let k = 0; k < e.results.length; k++) s += e.results[k][0].transcript + ' '; recText = s; heard(recText.startsWith(recBaseText) ? recText.slice(recBaseText.length) : recText); };
+    rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { recWant = false; micMsg = fail; } };
+    rec.onend = () => {
+      recOn = false; recText = ''; recBaseText = '';
+      recQuick = (Date.now() - born < 1500) ? recQuick + 1 : 0;
+      if (recQuick >= 3) { recWant = false; micMsg = fail; }
+      if (recWant && !$('quiz').hidden) setTimeout(() => { if (recWant) recStart(); }, 300);
+      paintMic();
+    };
+    rec.start(); recOn = true;
+  } catch (e) { recOn = false; recWant = false; micMsg = fail; }
+  paintMic();
+}
+function recStop(){ recWant = false; try { if (rec) rec.abort(); } catch (e) {} recOn = false; paintMic(); }
 $('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns) $('vin').focus(); });
 $('vpass').addEventListener('click', () => { if (!waiting) { typed = ''; judge(); } $('vin').focus(); });
 
@@ -503,7 +532,7 @@ function key(k){
 function judge(){
   const p = Q[i], ms = performance.now() - t0, val = typed === '' ? null : +typed, ok = val === p.ans;
   const V = runSettings, my = i, rid = runId;
-  listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; $('qtext').classList.remove('veil');
+  listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; recBaseText = recText; $('qtext').classList.remove('veil');
   const adv = () => { if (waiting && rid === runId && my === i && log.length === i + 1 && !$('quiz').hidden) { i++; next(); } };
   log.push({...p, you: val, ok, ms});
   if (ok) {
@@ -533,7 +562,7 @@ $('start').addEventListener('click', () => start());
 let lastWrong = [];
 function finish(){
   clearInterval(tick);
-  stopSpeak(); listening = false; clearTimeout(vTimer); askTk++; try { $('vin').blur(); } catch (e) {}
+  stopSpeak(); listening = false; clearTimeout(vTimer); askTk++; try { $('vin').blur(); } catch (e) {} recStop();
   const total = performance.now() - tStart, n = log.length, ok = log.filter(l => l.ok).length;
   $('progbar').style.width = '100%';
   $('rScore').textContent = `${ok} / ${n}`;
