@@ -145,7 +145,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 5</p>
+  <p class="note">版 6</p>
 </section>
 
 <section id="quiz" hidden>
@@ -290,7 +290,7 @@ const SAY = {'+':'たす','-':'ひく','*':'かける','/':'わる'};
 const sayQ = p => `${p.a} ${SAY[p.op]} ${p.b}`;
 
 /* ---------- VOICEPEAK の声（端末に読み込んだ部品をつないで再生。公開ファイルには含めない） ---------- */
-let actx = null, vpBuf = null, vpPlaying = [], vpFin = null;
+let actx = null, vpBuf = null, vpPlaying = [], vpFin = null, vpAudio = null, vpUrl = null, vpSeq = 0;
 const VP_WORDS = ['tasu', 'hiku', 'kakeru', 'waru', 'seikai', 'fuseikai', 'kotaewa'];
 const VP_OP = {'+':'tasu', '-':'hiku', '*':'kakeru', '/':'waru'};
 function getCtx(){ if (!actx) { try { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } catch (e) {} } return actx; }
@@ -309,11 +309,50 @@ function numParts(v){ if (!v) return ['zero']; const o = [], a = Math.floor(v / 
 const partsQ = p => [...numParts(p.a), VP_OP[p.op], ...numParts(p.b)];
 function vpReady(parts){ return !!(S.vp && vpBuf && actx && parts && parts.length && parts.every(k => vpBuf[k])); }
 function stopClips(){
+  vpSeq++;
+  if (vpAudio) { try { vpAudio.onended = null; vpAudio.onerror = null; vpAudio.pause(); } catch (e) {} }
   for (const s of vpPlaying) { try { s.onended = null; s.stop(); } catch (e) {} }
   vpPlaying = [];
   if (vpFin) { const f = vpFin; vpFin = null; f(); }
 }
+/* 部品を1本のWAVにつなぐ（音楽と同じ扱いで再生するため） */
+function seqWav(parts){
+  const sr = vpBuf[parts[0]].buf.sampleRate; const chunks = []; let total = 0;
+  if (!parts.every(k => vpBuf[k].buf.sampleRate === sr)) return null;
+  const sil = s => { const n = Math.floor(sr * s); chunks.push(new Float32Array(n)); total += n; };
+  sil(0.06);
+  parts.forEach((k, j) => {
+    const b = vpBuf[k], w = VP_WORDS.includes(k); if (w && j) sil(0.08);
+    const d = b.buf.getChannelData(0), a = Math.floor(b.off * sr), n = Math.floor(b.dur * sr);
+    const seg = d.subarray(a, Math.min(d.length, a + n)); chunks.push(seg); total += seg.length; sil(w ? 0.1 : 0.02);
+  });
+  sil(0.06);
+  const ab = new ArrayBuffer(44 + total * 2), dv = new DataView(ab);
+  const W = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  W(0, 'RIFF'); dv.setUint32(4, 36 + total * 2, true); W(8, 'WAVE'); W(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); W(36, 'data'); dv.setUint32(40, total * 2, true);
+  let o = 44; for (const c of chunks) for (let i = 0; i < c.length; i++) { const v = Math.max(-1, Math.min(1, c[i])); dv.setInt16(o, Math.round(v * 32767), true); o += 2; }
+  return {blob: new Blob([ab], {type: 'audio/wav'}), dur: total / sr};
+}
 function playParts(parts){
+  return new Promise(res => {
+    let done = false, fell = false; const my = ++vpSeq;
+    const fin = () => { if (!done) { done = true; if (vpFin === fin) vpFin = null; res(); } };
+    const viaCtx = () => { if (fell || done || my !== vpSeq) return; fell = true; if (vpFin === fin) vpFin = null; playPartsCtx(parts).then(fin); };
+    vpFin = fin;
+    try {
+      const w = seqWav(parts); if (!w) return viaCtx();
+      if (!vpAudio) { vpAudio = new Audio(); vpAudio.preload = 'auto'; try { vpAudio.setAttribute('playsinline', ''); } catch (e) {} }
+      const a = vpAudio; a.onended = null; a.onerror = null;
+      if (vpUrl) { try { URL.revokeObjectURL(vpUrl); } catch (e) {} }
+      vpUrl = URL.createObjectURL(w.blob); a.src = vpUrl;
+      a.onended = fin; a.onerror = viaCtx;
+      const pr = a.play(); if (pr && pr.catch) pr.catch(viaCtx);
+      setTimeout(fin, w.dur * 1000 + 2500);
+    } catch (e) { viaCtx(); }
+  });
+}
+function playPartsCtx(parts){
   return new Promise(res => {
     let done = false;
     const fin = () => { if (!done) { done = true; if (vpFin === fin) vpFin = null; res(); } };
