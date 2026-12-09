@@ -128,16 +128,16 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="chip sm" data-v="speakQ" aria-pressed="false">問題を読み上げる</button>
     <button class="chip sm" data-v="voiceAns" aria-pressed="false">声で答える</button>
     <button class="chip sm" data-v="hideQ" aria-pressed="false">問題を画面に出さない</button>
-    <button class="chip sm" data-v="autoMic" aria-pressed="false" hidden>マイクを自動で開く（試験）</button>
+    <button class="chip sm" data-v="autoMic" aria-pressed="false" hidden>マイクを自動で開く</button>
   </div>
   <div class="chips" id="rates" style="margin-top:8px" hidden>
-    <button class="chip sm" data-r="0.8">ゆっくり</button>
+    <button class="chip sm" data-r="0.75">ゆっくり</button>
     <button class="chip sm" data-r="1">ふつう</button>
-    <button class="chip sm" data-r="1.3">速い</button>
+    <button class="chip sm" data-r="1.5">速い</button>
   </div>
   <div class="row" style="grid-template-columns:minmax(0,1fr) auto;margin-top:12px"><span id="vpStat">声：端末の内蔵音声</span><button class="chip sm" id="vpUse" aria-pressed="false" hidden>VOICEPEAKの声を使う</button></div>
   <div class="chips"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">声のファイルを読み込む<input id="vpFile" type="file" hidden></label><button class="ghost" id="vpDel" hidden>声を消す</button></div>
-  <p class="note">声のファイル（anzan_voice.json）はこの端末の中だけに保存されます。速さの切り替えは内蔵音声にだけ効きます。</p>
+  <p class="note">声のファイル（anzan_voice.json）はこの端末の中だけに保存されます。速さの切り替えは、内蔵音声にもVOICEPEAKの声にも効きます。</p>
   <p class="note">声で答える：解答欄をタップし、キーボードのマイク（音声入力）をオンにして数字を言います。言い終えて約1秒で自動判定。「パス」「もう一度」「終了」も通じます。読み上げ中の声は無視されるので、読み終わってから答えてください。</p>
 
   <button class="primary" id="start">始める</button>
@@ -253,7 +253,7 @@ paintOps(); paintCounts(); save();
 let webOK = false, ttsNS = null, jaVoice = null, speakSeq = 0;
 let consumed = 0, vTimer = null, listening = false, askTk = 0, runId = 0;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-let rec = null, recOn = false, recWant = false, recText = '', recBaseText = '', recQuick = 0, micMsg = '';
+let recHold = false, rec = null, recOn = false, recWant = false, recText = '', recBaseText = '', recQuick = 0, micMsg = '';
 try { webOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window; } catch (e) {}
 function pickVoice(){ try { const v = speechSynthesis.getVoices().filter(x => /^ja/i.test(x.lang)); jaVoice = v.find(x => x.localService) || v[0] || null; } catch (e) {} }
 if (webOK) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
@@ -346,9 +346,11 @@ function playParts(parts){
       const a = vpAudio; a.onended = null; a.onerror = null;
       if (vpUrl) { try { URL.revokeObjectURL(vpUrl); } catch (e) {} }
       vpUrl = URL.createObjectURL(w.blob); a.src = vpUrl;
+      const r = S.rate || 1; try { a.preservesPitch = true; a.webkitPreservesPitch = true; a.defaultPlaybackRate = r; a.playbackRate = r; } catch (e) {}
       a.onended = fin; a.onerror = viaCtx;
       const pr = a.play(); if (pr && pr.catch) pr.catch(viaCtx);
-      setTimeout(fin, w.dur * 1000 + 2500);
+      try { a.playbackRate = r; } catch (e) {}
+      setTimeout(fin, w.dur / r * 1000 + 2500);
     } catch (e) { viaCtx(); }
   });
 }
@@ -359,12 +361,13 @@ function playPartsCtx(parts){
     try {
       const c = actx; if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
       vpFin = fin;
-      let t = c.currentTime + 0.04, last = null;
+      let t = c.currentTime + 0.04, last = null; const r = S.rate || 1;
       parts.forEach((k, j) => {
         const b = vpBuf[k], w = VP_WORDS.includes(k);
         if (w && j) t += 0.08;
         const s = c.createBufferSource(); s.buffer = b.buf; s.connect(c.destination);
-        s.start(t, b.off, b.dur); t += b.dur + (w ? 0.1 : 0.02);
+        try { s.playbackRate.value = r; } catch (e) {}
+        s.start(t, b.off, b.dur); t += b.dur / r + (w ? 0.1 : 0.02);
         vpPlaying.push(s); last = s;
       });
       last.onended = fin;
@@ -438,6 +441,7 @@ $('vpFile').addEventListener('change', async e => {
 });
 (async () => { try { const clips = await idb('readonly', s => s.get('vp')); if (clips) vpBuf = await vpDecode(clips); } catch (e) {} paintVp(); })();
 
+if (S.rate === 0.8) S.rate = 0.75; if (S.rate === 1.3) S.rate = 1.5;
 function paintVoice(){
   for (const b of $('voice').children) b.setAttribute('aria-pressed', !!S[b.dataset.v]);
   $('voice').querySelector('[data-v=hideQ]').disabled = !S.speakQ;
@@ -483,12 +487,26 @@ function setupVoiceRun(){
   if (recWant) recStart(); else if (V.voiceAns) { try { $('vin').focus(); } catch (e) {} }
   paintMic();
 }
+function micPause(){
+  recHold = true;
+  try { if (rec && recOn) rec.abort(); } catch (e) {}
+  recOn = false; recText = ''; recBaseText = '';
+  try { $('vin').blur(); } catch (e) {}
+  $('vin').value = ''; consumed = 0;
+  micMsg = '読み上げ中（マイクは閉じています）'; paintMic();
+}
+function micResume(){
+  recHold = false;
+  if (recWant) { micMsg = ''; recStart(); }
+  else { micMsg = '解答欄をタップして、マイクで答えてください。'; try { $('vin').focus(); } catch (e) {} }
+  paintMic();
+}
 function askVoice(p){
   const V = runSettings, tk = ++askTk;
   listening = false; clearTimeout(vTimer);
   $('qtext').classList.toggle('veil', !!(V.speakQ && V.hideQ));
   const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; recBaseText = recText; listening = true; if (!typed) t0 = performance.now(); };
-  if (V.speakQ) speak(sayQ(p), partsQ(p)).then(arm); else arm();
+  if (V.speakQ) { if (V.voiceAns) micPause(); speak(sayQ(p), partsQ(p)).then(() => { if (tk !== askTk) return; if (V.voiceAns) micResume(); arm(); }); } else arm();
 }
 function doCmd(c){
   consumed = $('vin').value.length; recBaseText = recText; clearTimeout(vTimer);
@@ -519,15 +537,15 @@ function recStart(){
       recOn = false; recText = ''; recBaseText = '';
       recQuick = (Date.now() - born < 1500) ? recQuick + 1 : 0;
       if (recQuick >= 3) { recWant = false; micMsg = fail; }
-      if (recWant && !$('quiz').hidden) setTimeout(() => { if (recWant) recStart(); }, 300);
+      if (recWant && !recHold && !$('quiz').hidden) setTimeout(() => { if (recWant && !recHold) recStart(); }, 300);
       paintMic();
     };
     rec.start(); recOn = true;
   } catch (e) { recOn = false; recWant = false; micMsg = fail; }
   paintMic();
 }
-function recStop(){ recWant = false; try { if (rec) rec.abort(); } catch (e) {} recOn = false; paintMic(); }
-$('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns) $('vin').focus(); });
+function recStop(){ recWant = false; recHold = false; try { if (rec) rec.abort(); } catch (e) {} recOn = false; paintMic(); }
+$('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns && !runSettings.speakQ) $('vin').focus(); });
 $('vpass').addEventListener('click', () => { if (!waiting) { typed = ''; judge(); } $('vin').focus(); });
 
 function label(s){
@@ -593,6 +611,7 @@ function judge(){
   listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; recBaseText = recText; $('qtext').classList.remove('veil');
   const adv = () => { if (waiting && rid === runId && my === i && log.length === i + 1 && !$('quiz').hidden) { i++; next(); } };
   log.push({...p, you: val, ok, ms});
+  if (V.speakQ && V.voiceAns) micPause();
   if (ok) {
     $('fb').textContent = '正解'; $('fb').className = 'fb ok';
     document.body.classList.remove('flash-ok'); void document.body.offsetWidth; document.body.classList.add('flash-ok');
