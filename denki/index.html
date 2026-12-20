@@ -85,7 +85,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
     </div>
   </div>
   <div class="cats">
-    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>8分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
+    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>9分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
     <button type="button" class="cat" id="cat-weak" data-cat="weak" hidden style="border-left-color:var(--bad)"><span><b>苦手な問題</b><small>4択でまちがえた問題だけを解き直す。2回続けて正解すると外れます</small></span><span class="n" id="n-weak"></span></button>
     <button type="button" class="cat" id="cat-drill" data-cat="drill" style="border-left-color:var(--flag)"><span><b>計算ドリル</b><small>数字が毎回変わる計算。答えを覚えてしまうのを防ぎます</small></span><span class="n">無制限</span></button>
     <button type="button" class="cat" id="cat-calc" data-cat="calc"><span><b>計算</b><small>オームの法則、電力、力率、三相、電圧降下、幹線</small></span><span class="n" id="n-calc"></span></button>
@@ -95,9 +95,11 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
     <button type="button" class="cat" id="cat-law" data-cat="law"><span><b>法規・検査</b><small>絶縁抵抗、接地、検査の計器、電気工事士法</small></span><span class="n" id="n-law"></span></button>
     <button type="button" class="cat" id="cat-work" data-cat="work"><span><b>施工</b><small>工事のしかた、支持点の間隔、電線の色、分岐回路</small></span><span class="n" id="n-work"></span></button>
     <button type="button" class="cat" id="cat-tool" data-cat="tool"><span><b>器具・工具</b><small>工具、リングスリーブ、電線管、配線図の記号</small></span><span class="n" id="n-tool"></span></button>
+    <button type="button" class="cat" id="cat-fuku" data-cat="fuku"><span><b>複線図の考え方</b><small>白と黒のつなぎ方、3路・4路、表示灯、電線の本数</small></span><span class="n" id="n-fuku"></span></button>
     <button type="button" class="cat" id="cat-unit" data-cat="unit"><span><b>単位と記号</b><small>量の名前、単位、記号を結びつける</small></span><span class="n" id="n-unit"></span></button>
   </div>
   <p class="best" id="best"></p>
+  <p class="best" id="drillWeak"></p>
   <div class="voice">
     <h2>読み上げの声</h2>
     <p id="vpStat">声：端末の内蔵音声</p>
@@ -198,7 +200,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 <style>
 .foot{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
 </style>
-<p class="foot">計算問題は、オームの法則・電力・力率・三相・電圧降下の基本式から作りました。計算ドリルは開くたびに数字が変わり、内蔵音声で読み上げます。法規・施工・器具の数値(絶縁抵抗、接地抵抗、支持点の間隔、埋設の深さ、分岐回路の電線の太さなど)は、電気設備技術基準・解釈と電気工事士法・電気工事業法にもとづく一般的な値です。実際の施工・試験では、最新の法令と公式問題で確かめてください。√2は約1.41、√3は約1.73として計算しています。</p>
+<p class="foot">計算問題は、オームの法則・電力・力率・三相・電圧降下の基本式から作りました。計算ドリルは開くたびに数字が変わり、まちがえやすい型ほど多く出ます。声のファイルはつかず、内蔵音声で読み上げます。複線図の考え方は、文字で答えられる決まりごとに絞っています。法規・施工・器具の数値(絶縁抵抗、接地抵抗、支持点の間隔、埋設の深さ、分岐回路の電線の太さなど)は、電気設備技術基準・解釈と電気工事士法・電気工事業法にもとづく一般的な値です。実際の施工・試験では、最新の法令と公式問題で確かめてください。√2は約1.41、√3は約1.73として計算しています。</p>
 
 </main>
 <script>
@@ -385,6 +387,23 @@ const TOOLS=[
 {q:"配線図で、スイッチのそばに3と書いてあるのは、どんな意味でしょうか?",a:"3路スイッチ",x:["4路スイッチ","3個のスイッチ","定格3A"],n:"3は3路、4は4路スイッチです。",ea:"3路スイッチです。"}
 ];
 
+// 複線図の考え方。単線図を複線図に直すときの決まり
+const FUKU=[
+{q:"複線図を描くとき、電源の接地側(白)の電線は、どこにつなぐでしょうか?",a:"電灯やコンセントなどの負荷",x:["スイッチ","3路スイッチの0の端子","接地線"],n:"白は、電灯やコンセントなどの負荷に直接つなぎます。スイッチには入れません。",eq:"複線図で、電源の白い電線はどこにつなぐでしょうか?",ea:"電灯やコンセントなどの負荷に直接つなぎます。スイッチには入れません。"},
+{q:"複線図を描くとき、電源の非接地側(黒)の電線は、どこにつなぐでしょうか?",a:"スイッチとコンセント",x:["電灯だけ","接地線","どこにもつながない"],n:"黒は、スイッチとコンセントにつなぎます。電灯へはスイッチを通ってから行きます。",eq:"複線図で、電源の黒い電線はどこにつなぐでしょうか?",ea:"スイッチとコンセントにつなぎます。電灯へは、スイッチを通ってから行きます。"},
+{q:"スイッチから電灯へ向かう電線を、何と呼ぶでしょうか?",a:"返り線",x:["渡り線","接地線","中性線"],n:"スイッチと電灯を結ぶ電線を返り線と呼びます。",ea:"返り線です。"},
+{q:"片切スイッチ1個で電灯1個を点滅させるとき、スイッチにつながる電線は何本でしょうか?",a:"2本",x:["1本","3本","4本"],n:"電源の黒と、電灯への返り線の2本です。",ea:"2本です。電源の黒と、電灯への返り線です。"},
+{q:"3路スイッチ1個に、つながる電線は何本でしょうか?",a:"3本",x:["2本","4本","1本"],n:"3路スイッチには0、1、3の3つの端子があり、それぞれに1本ずつ、合わせて3本の電線がつながります。",ea:"3本です。0、1、3の3つの端子に1本ずつつながります。"},
+{q:"3路スイッチの0の端子につなぐのは、どの電線でしょうか?",a:"電源の黒、または電灯への返り線",x:["もう一方の3路スイッチからの2本","接地線","電源の白"],n:"0は共通の端子で、片方の3路は電源の黒、もう片方は電灯への返り線をつなぎます。1と3の端子どうしを結びます。",eq:"3路スイッチの0の端子には、何をつなぐでしょうか?",ea:"電源の黒か、電灯への返り線です。1と3の端子どうしは、もう一方の3路スイッチと結びます。"},
+{q:"4路スイッチには、どの電線をつなぐでしょうか?",a:"両側の3路スイッチからの線を2本ずつ",x:["電源の黒と白","電灯への返り線だけ","接地線"],n:"4路スイッチは、2つの3路スイッチの間に入り、それぞれから2本ずつ、合わせて4本をつなぎます。",eq:"4路スイッチには、何をつなぐでしょうか?",ea:"両側の3路スイッチからの線を、2本ずつつなぎます。"},
+{q:"電灯と同時に点灯する確認表示灯(パイロットランプ)は、どうつなぐでしょうか?",a:"電灯と並列",x:["スイッチと並列","電源に直接","電灯と直列"],n:"同時点滅は、電灯と並列につなぎます。スイッチを入れると電灯と一緒に光ります。",eq:"同時に点灯する確認表示灯は、どうつなぐでしょうか?",ea:"電灯と並列につなぎます。"},
+{q:"スイッチを切っているときだけ光る位置表示灯は、どうつなぐでしょうか?",a:"スイッチと並列",x:["電灯と並列","電源に直接","電灯と直列"],n:"異時点滅は、スイッチと並列につなぎます。暗い所でスイッチの位置が分かります。",eq:"スイッチを切っているときに光る位置表示灯は、どうつなぐでしょうか?",ea:"スイッチと並列につなぎます。"},
+{q:"いつも光っている常時点灯のパイロットランプは、どうつなぐでしょうか?",a:"電源の白と黒の間に直接",x:["スイッチと並列","電灯と並列","電灯と直列"],n:"常時点灯は、スイッチを通さず、電源に直接つなぎます。",eq:"いつも光っている常時点灯のパイロットランプは、どうつなぐでしょうか?",ea:"電源の白と黒の間に、直接つなぎます。"},
+{q:"スイッチとコンセントを1つの枠に並べるとき、黒の電線を分けるのに使う短い線を何と呼ぶでしょうか?",a:"渡り線",x:["返り線","接地線","呼び線"],n:"器具どうしを短い線でつなぐことを渡りと言い、その線を渡り線と呼びます。",ea:"渡り線です。"},
+{q:"配線図で、線に短い斜線が3本描かれているのは、どんな意味でしょうか?",a:"電線が3本",x:["3路スイッチ","3相","太さ3mm"],n:"斜線の数が電線の本数を表します。斜線がないときは2本です。",ea:"電線が3本という意味です。斜線がないときは2本です。"},
+{q:"引掛シーリングで、白い電線をつなぐ極はどちらでしょうか?",a:"Wまたは接地側と表示された極",x:["表示のない極","どちらでもよい","Lと表示された極"],n:"引掛シーリングやランプレセプタクルにも接地側の表示があり、白をつなぎます。レセプタクルでは受金ねじ部の端子が白です。",eq:"引掛シーリングで、白い電線はどちらの極につなぐでしょうか?",ea:"ダブリュー、または接地側と表示された極です。"}
+];
+
 // 単位と記号。量 → 単位 → 記号
 const UNITS=[
 {q:"電圧の単位は、何でしょうか?",a:"ボルト(V)",x:["アンペア(A)","オーム(Ω)","ワット(W)"],n:"電圧の単位はボルト、記号はVです。",ea:"ボルトです。記号はブイです。"},
@@ -401,9 +420,9 @@ const UNITS=[
 
 // 読み上げで読み間違えやすい語を、かなに直す
 const READ=[
-["VVF","ブイブイエフ"],["VVR","ブイブイアール"],["OW線","オーダブリュー線"],["IV線","アイブイ線"],["HIV線","エイチアイブイ線"],["EM-IE線","イーエムアイイー線"],["CD管","シーディー管"],["PF管","ピーエフ管"],["VE管","ブイイー管"],["WP","ダブリューピー"],["ET","イーティー"],["LK","エルケー"],["PSE","ピーエスイー"],["略号VE","ブイイー"],
+["V×I×cosθ","ブイ掛けるアイ掛けるコサインシータ"],["A種","エー種"],["B種","ビー種"],["C種","シー種"],["D種","ディー種"],["Y結線","ワイ結線"],["Δ結線","デルタ結線"],["VVF","ブイブイエフ"],["VVR","ブイブイアール"],["OW線","オーダブリュー線"],["IV線","アイブイ線"],["HIV線","エイチアイブイ線"],["EM-IE線","イーエムアイイー線"],["CD管","シーディー管"],["PF管","ピーエフ管"],["VE管","ブイイー管"],["WP","ダブリューピー"],["ET","イーティー"],["LK","エルケー"],["PSE","ピーエスイー"],["略号VE","ブイイー"],
 ["√3","ルート3"],["√2","ルート2"],["cosθ","コサインシータ"],["θ","シータ"],
-["Ω","オーム"],["kΩ","キロオーム"],["MΩ","メガオーム"],
+["kΩ","キロオーム"],["MΩ","メガオーム"],["Ω","オーム"],
 ["kWh","キロワットアワー"],["Wh","ワットアワー"],["kW","キロワット"],["VA","ボルトアンペア"],["var","バール"],["Hz","ヘルツ"],["μF","マイクロファラド"],
 ["mA","ミリアンペア"],["kV","キロボルト"],
 ["電圧V","でんあつ"],["電流I","でんりゅう"],["抵抗R","ていこう"],["電力P","でんりょく"],
@@ -411,7 +430,7 @@ const READ=[
 ["V","ボルト"],["A","アンペア"],["W","ワット"],["F","ファラド"],["H","ヘンリー"],
 ["3路","さんろ"],["4路","よんろ"],["単相3線式","たんそうさんせんしき"],["中性線","ちゅうせいせん"],["対地電圧","たいちでんあつ"],["漏電","ろうでん"],["漏えい電流","ろうえいでんりゅう"],["地絡","ちらく"],["絶縁耐力","ぜつえんたいりょく"],["絶縁抵抗","ぜつえんていこう"],["絶縁","ぜつえん"],["竣工","しゅんこう"],["導通","どうつう"],["検電器","けんでんき"],["検相器","けんそうき"],["引込口","ひきこみぐち"],["低圧幹線","ていあつかんせん"],["屋内配線","おくないはいせん"],["金属製外箱","きんぞくせいそとばこ"],["自家用","じかよう"],["一般用電気工作物","いっぱんようでんきこうさくぶつ"],["電気工作物","でんきこうさくぶつ"],["電気工事士","でんきこうじし"],["接続器","せつぞくき"],["配線器具","はいせんきぐ"],["電線管","でんせんかん"],["分電盤","ぶんでんばん"],["遮断器","しゃだんき"],["過電流","かでんりゅう"],["短絡","たんらく"],["接地","せっち"],["許容電流","きょようでんりゅう"],["進相","しんそう"],["力率","りきりつ"],["皮相","ひそう"],["有効電力","ゆうこうでんりょく"],["無効電力","むこうでんりょく"],["静電容量","せいでんようりょう"],["電動機","でんどうき"],["相電圧","そうでんあつ"],["相電流","そうでんりゅう"],["線間電圧","せんかんでんあつ"],["線電流","せんでんりゅう"],["断面積","だんめんせき"],["抵抗率","ていこうりつ"],["何Ω","なんオーム"],["何V","なんボルト"],["何A","なんアンペア"],["何W","なんワット"],["何mA","なんミリアンペア"],["1秒間","いちびょうかん"],["2乗","じじょう"],["2倍","にばい"],["4倍","よんばい"],["2本","にほん"],["2台","にだい"],["2個","にこ"],["4個","よんこ"],["2か所","にかしょ"],["3か所","さんかしょ"],["1つ","ひとつ"],["3つ","みっつ"],["東日本","ひがしにほん"],["西日本","にしにほん"],
 
-["造営材","ぞうえいざい"],["支持点","しじてん"],["直接埋設","ちょくせつまいせつ"],["埋設","まいせつ"],["点滅器","てんめつき"],["非接地側","ひせっちがわ"],["接地側","せっちがわ"],["接地線","せっちせん"],["分岐回路","ぶんきかいろ"],["分岐点","ぶんきてん"],["分岐","ぶんき"],["幹線","かんせん"],["電圧降下","でんあつこうか"],["電力損失","でんりょくそんしつ"],["電流減少係数","でんりゅうげんしょうけいすう"],["定格","ていかく"],["帳簿","ちょうぼ"],["免状","めんじょう"],["都道府県知事","とどうふけんちじ"],["圧着","あっちゃく"],["刻印","こくいん"],["呼び線挿入器","よびせんそうにゅうき"],["可とう","かとう"],["電線管","でんせんかん"],["薄鋼","はっこう"],["厚鋼","こうこう"],["防雨形","ぼううがた"],["抜け止め形","ぬけどめがた"],["引掛形","ひっかけがた"],["位置表示灯","いちひょうじとう"],["確認表示灯","かくにんひょうじとう"],["内蔵","ないぞう"],["自動点滅器","じどうてんめつき"],["重量物","じゅうりょうぶつ"],["1.6mm","1.6ミリ"],["2.0mm","2.0ミリ"],["2.6mm","2.6ミリ"],["3.2mm","3.2ミリ"],["1.2mm","1.2ミリ"],["何mm","なんミリ"],["mm","ミリ"],["何m","なんメートル"],["1.2m","1.2メートル"],["0.6m","0.6メートル"],["0.3m","0.3メートル"],["1.5m","1.5メートル"],["1.0m","1.0メートル"],["2m","2メートル"],["3m","3メートル"],["5m","5メートル"],["8m","8メートル"],["10m","10メートル"],["4m","4メートル"],["1m","1メートル"],["0.1Ω","0.1オーム"],["0.2Ω","0.2オーム"],["0.05Ω","0.05オーム"]];
+["造営材","ぞうえいざい"],["支持点","しじてん"],["直接埋設","ちょくせつまいせつ"],["埋設","まいせつ"],["点滅器","てんめつき"],["非接地側","ひせっちがわ"],["接地側","せっちがわ"],["接地線","せっちせん"],["分岐回路","ぶんきかいろ"],["分岐点","ぶんきてん"],["分岐","ぶんき"],["幹線","かんせん"],["電圧降下","でんあつこうか"],["電力損失","でんりょくそんしつ"],["電流減少係数","でんりゅうげんしょうけいすう"],["定格","ていかく"],["帳簿","ちょうぼ"],["免状","めんじょう"],["都道府県知事","とどうふけんちじ"],["圧着","あっちゃく"],["刻印","こくいん"],["呼び線挿入器","よびせんそうにゅうき"],["可とう","かとう"],["電線管","でんせんかん"],["薄鋼","はっこう"],["厚鋼","こうこう"],["防雨形","ぼううがた"],["抜け止め形","ぬけどめがた"],["引掛形","ひっかけがた"],["引掛シーリング","ひっかけシーリング"],["返り線","かえりせん"],["渡り線","わたりせん"],["常時点灯","じょうじてんとう"],["同時点滅","どうじてんめつ"],["異時点滅","いじてんめつ"],["受金","うけがね"],["片切","かたぎり"],["斜線","しゃせん"],["単線図","たんせんず"],["複線図","ふくせんず"],["並列","へいれつ"],["直列","ちょくれつ"],["位置表示灯","いちひょうじとう"],["確認表示灯","かくにんひょうじとう"],["内蔵","ないぞう"],["自動点滅器","じどうてんめつき"],["重量物","じゅうりょうぶつ"],["1.6mm","1.6ミリ"],["2.0mm","2.0ミリ"],["2.6mm","2.6ミリ"],["3.2mm","3.2ミリ"],["1.2mm","1.2ミリ"],["何mm","なんミリ"],["mm","ミリ"],["何m","なんメートル"],["1.2m","1.2メートル"],["0.6m","0.6メートル"],["0.3m","0.3メートル"],["1.5m","1.5メートル"],["1.0m","1.0メートル"],["2m","2メートル"],["3m","3メートル"],["5m","5メートル"],["8m","8メートル"],["10m","10メートル"],["4m","4メートル"],["1m","1メートル"],["0.1Ω","0.1オーム"],["0.2Ω","0.2オーム"],["0.05Ω","0.05オーム"]];
 function sayify(s){
   s=s.replace(/\(.*?\)/g,"").replace(/[「」]/g,"").replace(/〜/g,"から").replace(/[?？]/g,"？").replace(/\s+/g,"");
   READ.forEach(function(p){s=s.split(p[0]).join(p[1])});
@@ -432,6 +451,7 @@ function buildAll(){
   LAW.forEach(function(f,i){addFact(f,i,"law","l","法規・検査")});
   WORK.forEach(function(f,i){addFact(f,i,"work","w","施工")});
   TOOLS.forEach(function(f,i){addFact(f,i,"tool","k","器具・工具")});
+  FUKU.forEach(function(f,i){addFact(f,i,"fuku","f","複線図")});
   UNITS.forEach(function(f,i){addFact(f,i,"unit","u","単位と記号")});
   return out;
 }
@@ -543,8 +563,25 @@ function wrongs(a,unit,extra){
   (extra||[]).forEach(add);[a*2,a/2,a*10,a/10,a*1.5,a+1,a-1].forEach(add);
   return c.slice(0,3);
 }
+const DKEY="denki-drill-stat";
+const DTYPES=["ohmI","ohmV","ohmR","pVI","pI2R","series","para","ac","kwh","three","drop"];
+const DNAME={ohmI:"電流を求める",ohmV:"電圧を求める",ohmR:"抵抗を求める",pVI:"電力 V×I",pI2R:"電力 I²R",series:"直列の電流",para:"並列の合成抵抗",ac:"力率と有効電力",kwh:"電力量",three:"三相電力",drop:"電圧降下"};
+function loadDS(){try{return JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){return {}}}
+function saveDS(d){try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}}
+// まちがえた割合が高い型ほど、出やすくする(まだ解いていない型も出る)
+function pickType(){
+  const d=loadDS(),w=DTYPES.map(t=>{const r=d[t]||{n:0,ng:0};return 1+4*((r.ng+0.5)/(r.n+2))});
+  let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<DTYPES.length;i++){x-=w[i];if(x<=0)return DTYPES[i]}return DTYPES[0];
+}
+function recordDrill(t,ok){const d=loadDS(),r=d[t]||{n:0,ng:0};r.n++;if(!ok)r.ng++;
+  if(r.n>30){r.ng=Math.round(r.ng*30/r.n);r.n=30} // 最近の成績を重く見る
+  d[t]=r;saveDS(d)}
+function paintDrill(){
+  const d=loadDS(),list=DTYPES.filter(t=>d[t]&&d[t].n>=3&&d[t].ng/d[t].n>=0.3).sort((a,b)=>d[b].ng/d[b].n-d[a].ng/d[a].n).slice(0,3);
+  $("drillWeak").textContent=list.length?"ドリルで多めに出す苦手な型：　"+list.map(t=>DNAME[t]).join("、"):"";
+}
 function genOne(i){
-  const T=rnd(["ohmI","ohmV","ohmR","pVI","pI2R","series","para","ac","kwh","three","drop"]);
+  const T=pickType();
   let q,a,u,n,ea,ex=[];
   if(T==="ohmI"){const R=rnd([2,4,5,10,20,25,50]),I=rnd([1,2,3,4,5,6,8,10]),V=I*R;q="電圧"+V+"V、抵抗"+R+"Ωのとき、電流は何Aでしょうか?";a=I;u="A";n="I = V ÷ R = "+V+" ÷ "+R+" = "+I+"A";ea=I+"アンペアです。"+V+"ボルトを"+R+"オームで割ります。";ex=[V*R]}
   if(T==="ohmV"){const R=rnd([2,4,5,10,20,25,50]),I=rnd([1,2,3,4,5,6,8,10]),V=I*R;q="電流"+I+"A、抵抗"+R+"Ωのとき、電圧は何Vでしょうか?";a=V;u="V";n="V = I × R = "+I+" × "+R+" = "+V+"V";ea=V+"ボルトです。"+I+"アンペア掛ける"+R+"オームです。";ex=[I+R,R/I]}
@@ -558,7 +595,7 @@ function genOne(i){
   if(T==="three"){const V=rnd([200,400]),I=rnd([5,10,20]),pf=rnd([0.8,1]),P=Math.round(1.73*V*I*pf);q="線間電圧"+V+"V、線電流"+I+"A、力率"+pf+"の三相有効電力は、およそ何Wでしょうか?";a=P;u="W";n="P = √3 × V × I × cosθ = 1.73 × "+V+" × "+I+" × "+pf+" ≒ "+P+"W";ea="およそ"+P+"ワットです。ルート3に、"+V+"掛ける"+I+"掛ける"+pf+"を掛けます。";ex=[V*I*pf,3*V*I*pf]}
   if(T==="drop"){const I=rnd([10,20,30]),r=rnd([0.1,0.2,0.05]),e=2*I*r;q="単相2線式で、電線1本の抵抗が"+r+"Ω、電流が"+I+"Aのとき、電圧降下は何Vでしょうか?";a=e;u="V";n="単相2線式は2本分なので e = 2IR = 2 × "+I+" × "+r+" = "+fmt(e)+"V";ea=fmt(e)+"ボルトです。2掛ける"+I+"掛ける"+r+"です。";ex=[I*r,1.73*I*r]}
   const ans=fmt(a)+u,pool=wrongs(a,u,ex);
-  return {id:"g"+i+"_"+Date.now(),c:"drill",kind:"計算ドリル",prompt:q,body:"",a:ans,pool:pool,n:n,eprompt:q,ea:ea,sq:sayify(q),qlang:"ja",sa:sayify("答えは、"+ea),alang:"ja"};
+  return {id:"g"+i+"_"+Date.now(),t:T,c:"drill",kind:"計算ドリル（"+DNAME[T]+"）",prompt:q,body:"",a:ans,pool:pool,n:n,eprompt:q,ea:ea,sq:sayify(q),qlang:"ja",sa:sayify("答えは、"+ea),alang:"ja"};
 }
 function genDrill(n){const out=[];for(let i=0;i<n;i++)out.push(genOne(i));return out}
 
@@ -570,7 +607,7 @@ function draw(cat,n){
   if(cat==="weak"){if(!n||n>=pool.length)return shuffle(pool);return pick(pool,n)}
   if(!n||n>=pool.length)return shuffle(pool);
   if(cat!=="all")return pick(pool,n);
-  const keys=["calc","term","form","exam","law","work","tool","unit"],by={};keys.forEach(k=>by[k]=[]);shuffle(pool).forEach(q=>by[q.c].push(q));
+  const keys=["calc","term","form","exam","law","work","tool","fuku","unit"],by={};keys.forEach(k=>by[k]=[]);shuffle(pool).forEach(q=>by[q.c].push(q));
   const out=[];let i=0;
   while(out.length<n&&keys.some(k=>by[k].length)){const k=keys[i%keys.length];if(by[k].length)out.push(by[k].pop());i++}
   return shuffle(out);
@@ -578,7 +615,7 @@ function draw(cat,n){
 let cat="all",set=[],idx=0,score=0,wrong=[],tok=0,paused=false;
 function show(id){["start","quiz","ear","result"].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
 function showBest(){
-  const b=loadBest(),names={all:"ぜんぶ",drill:"ドリル",calc:"計算",term:"用語",form:"公式",exam:"知識",law:"法規",work:"施工",tool:"器具",unit:"単位"};
+  const b=loadBest(),names={all:"ぜんぶ",drill:"ドリル",calc:"計算",term:"用語",form:"公式",exam:"知識",law:"法規",work:"施工",tool:"器具",fuku:"複線図",unit:"単位"};
   const parts=Object.keys(names).filter(k=>b[k]!=null).map(k=>names[k]+" "+b[k]+"%");
   $("best").textContent=parts.length?"4択の最高正答率  "+parts.join(" / "):"";
 }
@@ -595,7 +632,7 @@ document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",(
 document.querySelectorAll("[data-think]").forEach(b=>b.addEventListener("click",()=>{S.think=+b.dataset.think;save();paintSet()}));
 function begin(){unlock();stopSound();tok++;set=draw(cat,S.len);if(!set.length){goHome();return}idx=0;score=0;wrong=[];if(S.mode==="ear"){show("ear");paused=false;earRun()}else{show("quiz");render()}}
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{cat=b.dataset.cat;begin()}));
-function goHome(){tok++;stopSound();showBest();paintWeak();show("start")}
+function goHome(){tok++;stopSound();showBest();paintWeak();paintDrill();show("start")}
 $("quit1").addEventListener("click",goHome);$("quit2").addEventListener("click",goHome);
 $("again").addEventListener("click",begin);$("home").addEventListener("click",goHome);
 
@@ -619,6 +656,7 @@ function render(){
 function answer(o,btn){
   const q=set[idx],ok=o===q.a;
   [...$("opts").children].forEach(b=>{b.disabled=true;if(b.textContent===q.a)b.classList.add("ok")});
+  if(q.c==="drill")recordDrill(q.t,ok);
   if(q.c!=="drill"){const wk=loadWeak();if(ok){if(wk[q.id]){wk[q.id]--;if(wk[q.id]<=0)delete wk[q.id]}}else wk[q.id]=2;saveWeak(wk)}
   if(ok)score++;else{btn.classList.add("ng");wrong.push({q:q.prompt+(q.body?" "+q.body:""),a:q.a,n:q.n})}
   $("fb").className="fb "+(ok?"ok":"ng");
@@ -683,9 +721,10 @@ $("n-exam").textContent=ALL.filter(q=>q.c==="exam").length+"問";
 $("n-law").textContent=ALL.filter(q=>q.c==="law").length+"問";
 $("n-work").textContent=ALL.filter(q=>q.c==="work").length+"問";
 $("n-tool").textContent=ALL.filter(q=>q.c==="tool").length+"問";
+$("n-fuku").textContent=ALL.filter(q=>q.c==="fuku").length+"問";
 $("n-unit").textContent=ALL.filter(q=>q.c==="unit").length+"問";
 $("n-all").textContent=ALL.length+"問";
-paintWeak();
+paintWeak();paintDrill();
 paintSet();showBest();
 // 通信なしでも開けるよう、この端末にアプリを保存する(公開先で開いたときだけ働く)
 try{
