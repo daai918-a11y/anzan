@@ -36,7 +36,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 </style>
 <header class="head">
   <h1>クルーズ用語クイズ</h1>
-  <p>船内の用語、場面別の英語、乗船の知識を、目と耳で覚えます。</p>
+  <p>船内の用語、場面別の英語、乗船の知識、飛鳥IIIのことを、目と耳で覚えます。</p>
 </header>
 
 <style>
@@ -85,10 +85,13 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
     </div>
   </div>
   <div class="cats">
-    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>3分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
+    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>5分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
+    <button type="button" class="cat" id="cat-weak" data-cat="weak" hidden style="border-left-color:var(--bad)"><span><b>苦手な問題</b><small>4択でまちがえた問題だけを解き直す。2回続けて正解すると外れます</small></span><span class="n" id="n-weak"></span></button>
     <button type="button" class="cat" id="cat-term" data-cat="term"><span><b>船内の用語</b><small>説明に合う用語を答える</small></span><span class="n" id="n-term"></span></button>
     <button type="button" class="cat" id="cat-phrase" data-cat="phrase"><span><b>場面別の英語</b><small>日本語に合う英語を答える</small></span><span class="n" id="n-phrase"></span></button>
+    <button type="button" class="cat" id="cat-rev" data-cat="rev"><span><b>英語を聞いて答える</b><small>英語を聞いて、日本語の意味を答える</small></span><span class="n" id="n-rev"></span></button>
     <button type="button" class="cat" id="cat-fact" data-cat="fact"><span><b>乗船の知識</b><small>ルール、数字、横浜港</small></span><span class="n" id="n-fact"></span></button>
+    <button type="button" class="cat" id="cat-asuka" data-cat="asuka"><span><b>飛鳥III</b><small>船のデータ、施設、船内のルール</small></span><span class="n" id="n-asuka"></span></button>
   </div>
   <p class="best" id="best"></p>
   <div class="voice">
@@ -192,53 +195,53 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 <style>
 .foot{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
 </style>
-<p class="foot">問題は、るるぶのクルーズ特集を読んでまとめた学習ノートから作りました。数字やルールは誌面の記載で、船会社や時期によって変わります。乗る船の公式案内で確かめてください。</p>
+<p class="foot">問題は、るるぶのクルーズ特集を読んでまとめた学習ノートから作りました。飛鳥IIIの問題は、郵船クルーズの乗船案内(2025〜2026年版、旅行会社の配布資料)と就航時の報道によります。数字やルールは時期によって変わるので、乗船前に最新の案内で確かめてください。</p>
 
 </main>
 <script>
 /*DATA-START*/
 // g: 選択肢を同じ仲間から作るための分類
 const TERMS=[
-{g:"fac",t:"レセプション",e:"Reception Desk",d:"ホテルのフロントにあたる総合窓口。会計やカードの不具合もここで扱う"},
-{g:"fac",t:"シアター",e:"Theater",d:"ショーや歓迎パーティーを行う、船内でいちばん大きな会場"},
-{g:"fac",t:"ライブラリー",e:"Library",d:"本を読んだり借りたりできる図書室"},
-{g:"fac",t:"ジョギングトラック",e:"Jogging Track",d:"上層デッキなどにある、走るための周回コース"},
-{g:"fac",t:"キッズクラブ",e:"Kids Club",d:"保育スタッフが子どもを年齢別に預かる施設"},
-{g:"fac",t:"デューティフリー",e:"Duty Free Shop",d:"酒類や香水などを免税で売る店"},
-{g:"fac",t:"医務室",e:"Medical Center",d:"急な病気やけがに対応する船内の診療施設"},
-{g:"fac",t:"ピアノバー",e:"Piano Bar",d:"生演奏を聴きながら飲み物を楽しめるバー"},
-{g:"cab",t:"内側客室",e:"Inside Cabin",d:"窓のない客室。料金がいちばん安い"},
-{g:"cab",t:"海側客室",e:"Outside View Cabin",d:"窓はあるがベランダのない客室"},
-{g:"cab",t:"ベランダ付客室",e:"Cabin with Veranda",d:"寝室に外へ出られるベランダが付いた客室"},
-{g:"cab",t:"スイート客室",e:"Suite Cabin",d:"寝室のほかに居間もある広い客室"},
-{g:"cab",t:"セーフティボックス",e:"Safety Box",d:"自分で番号を設定して使う客室の金庫"},
-{g:"cab",t:"ミニバー",e:"Mini Bar",d:"飲み物の入った客室の冷蔵庫"},
-{g:"cab",t:"ルームサービス",e:"Room Service",d:"食事や飲み物を客室まで運んでもらうサービス"},
-{g:"cab",t:"アメニティ",e:"Amenities",d:"石けんやシャンプーなど客室の備え付け品"},
-{g:"food",t:"メインダイニング",e:"Main Dining",d:"朝昼夕に開く、船の中心となるレストラン"},
-{g:"food",t:"スペシャリティレストラン",e:"Specialty Restaurant",d:"席料などがかかる有料の専門レストラン"},
-{g:"food",t:"フィクストシーティング",e:"Fixed Seating",d:"夕食の時間とテーブルがあらかじめ決まっている方式"},
-{g:"food",t:"フリーシーティング",e:"Open Seating",d:"食事の時間も席も自分で自由に決められる方式"},
-{g:"food",t:"ブッフェレストラン",e:"Buffet Restaurant",d:"並んだ料理を自分で取り分ける形式のレストラン"},
-{g:"food",t:"コンチネンタルブレックファースト",e:"Continental Breakfast",d:"パンと飲み物が中心の軽い朝食"},
-{g:"food",t:"アメリカンブレックファースト",e:"American Breakfast",d:"卵料理やソーセージなど温かい料理が付く朝食"},
-{g:"food",t:"アーリーバード",e:"Early Bird",d:"早起きの人向けに朝6時ごろから出る軽い朝食"},
-{g:"food",t:"ハーフポーション",e:"Half Portion",d:"料理の量を半分にしてもらう頼み方"},
-{g:"food",t:"キャプテンズテーブル",e:"Captain's Table",d:"船長が招待客と一緒に夕食をとる大きなテーブル"},
-{g:"ev",t:"ウェルカムパーティー",e:"Captain's Welcome Party",d:"乗船して2日目か3日目ごろに開かれる、船長主催の歓迎会"},
-{g:"ev",t:"フェアウェルパーティー",e:"Farewell Party",d:"航海の後半に開かれるお別れの会"},
-{g:"ev",t:"リピーターズパーティー",e:"Repeaters' Party",d:"同じ船会社に2回目以降乗る人のための集まり"},
-{g:"ev",t:"プロダクションショー",e:"Production Show",d:"専属の歌手とダンサーが演じる舞台"},
-{g:"ev",t:"デッキパーティー",e:"Deck Party",d:"出航のときなどに屋外デッキで開く催し"},
-{g:"ev",t:"エクスカーション",e:"Excursion",d:"寄港地をめぐる観光ツアー"},
-{g:"port",t:"バゲージタグ",e:"Baggage Tag",d:"乗船時に預ける荷物に付ける、客室番号入りの札"},
-{g:"port",t:"下船タグ",e:"Landing Tag",d:"下船の時間帯ごとに色と番号で分けられた荷物札"},
-{g:"port",t:"ポートエージェント",e:"Port Agent",d:"寄港地で船の手続きや手配を引き受ける代理店"},
-{g:"port",t:"ポーター",e:"Porter",d:"港でスーツケースの積み下ろしをする係"},
-{g:"port",t:"精算書",e:"Statement",d:"船内で使った金額が日付つきで載る明細"},
-{g:"port",t:"健康質問表",e:"Health Questionnaire",d:"チェックインのときに体調を申告する書類"},
-{g:"port",t:"シャトルバス",e:"Shuttle Bus",d:"港と街の中心を行き来する送迎バス"},
-{g:"port",t:"セキュリティコントロール",e:"Security Control",d:"乗り降りのたびにカードで記録をとる検問"}
+{g:"fac",t:"レセプション",e:"Reception Desk",d:"ホテルのフロントにあたる総合窓口です。会計のことや、カードの不具合もここで相談できます"},
+{g:"fac",t:"シアター",e:"Theater",d:"ショーや歓迎パーティーが開かれる、船内でいちばん大きな会場です"},
+{g:"fac",t:"ライブラリー",e:"Library",d:"本を読んだり借りたりできる図書室です"},
+{g:"fac",t:"ジョギングトラック",e:"Jogging Track",d:"上の階のデッキなどにある、走るための周回コースです"},
+{g:"fac",t:"キッズクラブ",e:"Kids Club",d:"保育のスタッフが、子どもを年齢ごとに預かってくれる施設です"},
+{g:"fac",t:"デューティフリー",e:"Duty Free Shop",d:"お酒や香水などを、免税で買えるお店です"},
+{g:"fac",t:"医務室",e:"Medical Center",d:"急な病気やけがを診てもらえる、船内の診療室です"},
+{g:"fac",t:"ピアノバー",e:"Piano Bar",d:"生演奏を聴きながら、飲み物を楽しめるバーです"},
+{g:"cab",t:"内側客室",e:"Inside Cabin",d:"窓のない客室です。料金はいちばん安くなります"},
+{g:"cab",t:"海側客室",e:"Outside View Cabin",d:"窓はありますが、ベランダは付いていない客室です"},
+{g:"cab",t:"ベランダ付客室",e:"Cabin with Veranda",d:"寝室から外に出られる、ベランダの付いた客室です"},
+{g:"cab",t:"スイート客室",e:"Suite Cabin",d:"寝室のほかに居間もある、広い客室です"},
+{g:"cab",t:"セーフティボックス",e:"Safety Box",d:"自分で番号を決めて使う、客室の金庫です"},
+{g:"cab",t:"ミニバー",e:"Mini Bar",d:"飲み物が入っている、客室の冷蔵庫です"},
+{g:"cab",t:"ルームサービス",e:"Room Service",d:"食事や飲み物を、客室まで運んでもらえるサービスです"},
+{g:"cab",t:"アメニティ",e:"Amenities",d:"石けんやシャンプーなど、客室に備え付けてある品物です"},
+{g:"food",t:"メインダイニング",e:"Main Dining",d:"朝、昼、夕に開く、船の中心になるレストランです"},
+{g:"food",t:"スペシャリティレストラン",e:"Specialty Restaurant",d:"席料などがかかる、有料の専門レストランです"},
+{g:"food",t:"フィクストシーティング",e:"Fixed Seating",d:"夕食の時間とテーブルが、あらかじめ決まっている方式です"},
+{g:"food",t:"フリーシーティング",e:"Open Seating",d:"食事の時間も席も、自分で自由に決められる方式です"},
+{g:"food",t:"ブッフェレストラン",e:"Buffet Restaurant",d:"並んでいる料理を、自分で取り分ける形式のレストランです"},
+{g:"food",t:"コンチネンタルブレックファースト",e:"Continental Breakfast",d:"パンと飲み物が中心の、軽い朝食です"},
+{g:"food",t:"アメリカンブレックファースト",e:"American Breakfast",d:"卵料理やソーセージなど、温かい料理が付く朝食です"},
+{g:"food",t:"アーリーバード",e:"Early Bird",d:"早起きの人のために、朝6時ごろから出る軽い朝食です"},
+{g:"food",t:"ハーフポーション",e:"Half Portion",d:"料理の量を半分にしてもらう、注文のしかたです"},
+{g:"food",t:"キャプテンズテーブル",e:"Captain's Table",d:"船長が、招待したお客さんと一緒に夕食をとる、大きなテーブルです"},
+{g:"ev",t:"ウェルカムパーティー",e:"Captain's Welcome Party",d:"乗船して2日目か3日目ごろに開かれる、船長主催の歓迎会です"},
+{g:"ev",t:"フェアウェルパーティー",e:"Farewell Party",d:"航海の後半に開かれる、お別れの会です"},
+{g:"ev",t:"リピーターズパーティー",e:"Repeaters' Party",d:"同じ船会社に、2回目以降乗る人のための集まりです"},
+{g:"ev",t:"プロダクションショー",e:"Production Show",d:"専属の歌手とダンサーが出演する舞台です"},
+{g:"ev",t:"デッキパーティー",e:"Deck Party",d:"出航のときなどに、屋外のデッキで開かれる催しです"},
+{g:"ev",t:"エクスカーション",e:"Excursion",d:"寄港地をめぐる観光ツアーのことです"},
+{g:"port",t:"バゲージタグ",e:"Baggage Tag",d:"乗船のときに預ける荷物に付ける、客室番号を書いた札です"},
+{g:"port",t:"下船タグ",e:"Landing Tag",d:"下船の時間帯ごとに、色と番号で分けられた荷物用の札です"},
+{g:"port",t:"ポートエージェント",e:"Port Agent",d:"寄港地で、船の手続きや手配を引き受けてくれる代理店です"},
+{g:"port",t:"ポーター",e:"Porter",d:"港で、スーツケースの積み下ろしをしてくれる係の人です"},
+{g:"port",t:"精算書",e:"Statement",d:"船内で使った金額が、日付つきで載っている明細です"},
+{g:"port",t:"健康質問表",e:"Health Questionnaire",d:"チェックインのときに、体調を申告するための書類です"},
+{g:"port",t:"シャトルバス",e:"Shuttle Bus",d:"港と街の中心を行き来する、送迎バスです"},
+{g:"port",t:"セキュリティコントロール",e:"Security Control",d:"船を乗り降りするたびに、カードで記録をとる検問です"}
 ];
 const PHRASES=[
 {j:"毛布をもう1枚ください。",e:"Could I have another blanket, please?"},
@@ -260,55 +263,107 @@ const PHRASES=[
 {j:"何時までに船に戻ればいいですか。",e:"What time do we have to be back on board?"},
 {j:"パスポートは持っていく必要がありますか。",e:"Do I need to bring my passport?"},
 {j:"どこで両替できますか。",e:"Where can I exchange money?"},
-{j:"どれくらい時間がかかりますか。",e:"How long does it take?"}
+{j:"どれくらい時間がかかりますか。",e:"How long does it take?"},
+{j:"乗船手続きはどこですか。",e:"Where is the check-in counter?"},
+{j:"避難訓練の集合場所はどこですか。",e:"Where is my muster station?"},
+{j:"救命胴衣はどこにありますか。",e:"Where can I find my life jacket?"},
+{j:"船酔いの薬はありますか。",e:"Do you have anything for seasickness?"},
+{j:"今夜のドレスコードは何ですか。",e:"What's the dress code tonight?"},
+{j:"夕食の予約をしたいです。",e:"I'd like to make a dinner reservation."},
+{j:"Wi-Fiのつなぎ方を教えてください。",e:"Could you tell me how to connect to the Wi-Fi?"},
+{j:"船は何時に出航しますか。",e:"What time does the ship depart?"},
+{j:"ツアーの集合場所はどこですか。",e:"Where is the meeting point for the tour?"},
+{j:"船に戻るシャトルバスはどこから出ますか。",e:"Where does the shuttle bus back to the ship leave from?"},
+{j:"エレベーターはどちらですか。",e:"Which way is the elevator?"},
+{j:"部屋の掃除をお願いします。",e:"Could you make up my room, please?"},
+{j:"モーニングコールをお願いできますか。",e:"Could I get a wake-up call?"},
+{j:"荷物はいつ部屋に届きますか。",e:"When will my luggage be delivered to my cabin?"},
+{j:"夕日を見るのにいい場所はどこですか。",e:"Where's a good spot to watch the sunset?"}
 ];
-// a: 正解, x: 誤答3つ, n: 解説, eq/ea: 耳で聞くときの問いと答え(選択肢がないと成り立たない問題だけ)
+// a: 正解, x: 誤答3つ, n: 解説, ea: 耳で聞くときの答えの文, eq: 耳で聞くときの問い(選択肢がないと成り立たない問題だけ)
 const FACTS=[
-{q:"船内のカジノが営業するのはいつ?",a:"公海上を航海しているあいだ",x:["港に停泊しているあいだ","寄港地に着いた日の夜","24時間いつでも"],n:"営業は航海中の公海上に限られます。場内の写真撮影も禁止です。"},
-{q:"船長主催のウェルカムパーティーの日に、ふつう指定される服装は?",a:"フォーマル",x:["カジュアル","スマートカジュアル","指定なし"],n:"この日のドレスコードはフォーマル指定が通例です。"},
-{q:"寄港地での最終乗船時刻は、出航時刻のどれくらい前に設定される?",a:"30〜60分前",x:["5〜10分前","2〜3時間前","出航時刻ちょうど"],n:"出航時刻は船が離れる時刻で、乗り込める最終時刻ではありません。"},
-{q:"客室のセーフティボックスは、ふつう何桁の番号を設定する?",a:"4桁",x:["3桁","6桁","8桁"],n:"自分で4桁を設定します。最終日の取り出し忘れに注意。"},
-{q:"船内の免税店で買ったお酒はどうなる?",a:"下船まで船が預かる",x:["その場で開けて飲める","客室にすぐ届く","寄港地の港で受け取る"],n:"購入した酒類は下船時まで保管され、船内では開けられません。"},
-{q:"下船のとき、スーツケースはどうする?",a:"前夜に客室前の廊下へ出しておく",x:["当日の朝に自分でターミナルまで運ぶ","レセプションに並べて預ける","客室に置いたまま下船する"],n:"バゲージアウトと呼びます。下船タグを付けて廊下へ出すと、翌朝ターミナルに下ろしてくれます。"},
-{q:"自動で加算されるチップの目安は、1泊あたりどれくらい?",a:"10〜25ドル",x:["1〜2ドル","50〜80ドル","100ドル以上"],n:"船会社や客室の区分で変わります。代金に含まれる船や、チップ不要の船もあります。"},
-{q:"アメリカ系の船会社で、船内の通貨として基本になるのは?",a:"米ドル",x:["ユーロ","日本円","寄港地ごとの通貨"],n:"ヨーロッパ系の船会社ではユーロ表記が基本です。"},
-{q:"右舷を英語で何という?",a:"スターボードサイド",x:["ポートサイド","バウ","スターン"],n:"左舷がポートサイドです。接岸の向きは港の事情で変わります。"},
-{q:"左舷を英語で何という?",a:"ポートサイド",x:["スターボードサイド","ブリッジ","デッキサイド"],n:"名前のとおり港に接する側という意味ですが、実際の接岸は港によって変わります。"},
-{q:"ドレスコードのスマートカジュアルと、ほぼ同じ意味で使われる言葉は?",a:"インフォーマル",x:["フォーマル","リゾートカジュアル","セミフォーマルより上"],n:"高級レストランに出かけるくらいの、上品な装いです。"},
-{q:"船内の医務室について正しいのは?",a:"自費診療なので旅行保険が必要",x:["診療はすべて無料","健康保険証がそのまま使える","医務室のない船が多い"],n:"医務室は必ずありますが、費用は自己負担です。",eq:"船内の医務室の診療費は、どういう扱い?",ea:"自費診療です。旅行保険が必要です。"},
-{q:"1人で客室を使うと、料金はふつうどうなる?",a:"追加料金がかかる",x:["半額になる","変わらない","1人では予約できない"],n:"客室は2名利用が原則です。シングル客室を備えた船も出てきています。"},
-{q:"クルーズカードの役割に入らないものは?",a:"パスポートの代わり",x:["身分証","客室の鍵","船内での会計"],n:"身分証、鍵、会計の3役を兼ねますが、パスポートの代わりにはなりません。",eq:"クルーズカードが兼ねる3つの役割は?",ea:"身分証、客室の鍵、船内での会計です。パスポートの代わりにはなりません。"},
-{q:"客室の壁やドアにマグネットが使えるのはなぜ?",a:"船が鉄でできているから",x:["壁に磁石が埋め込まれているから","専用のボードがあるから","木の壁だから"],n:"船内新聞を貼ったり、ストラップを掛けたりできます。"},
-{q:"持ち物に蛍光ペンがすすめられている理由は?",a:"船内新聞の予定に印を付けるため",x:["荷物の札に名前を書くため","精算書に署名するため","チップの封筒に書くため"],n:"催しが同じ時間帯に重なるので、前夜に印を付けて予定を立てます。"},
-{q:"船内新聞が客室に届くのはいつ?",a:"前日の夜",x:["当日の昼","下船の朝だけ","乗船時に全日分まとめて"],n:"翌日の催し、営業時間、集合時刻などが載っています。"},
-{q:"客室で喫煙のルールを破るとどうなることがある?",a:"次の寄港地で下船させられる",x:["注意されるだけで終わる","喫煙できる客室に移される","罰金を払えば許される"],n:"安全運航のため、喫煙は決められた場所だけです。"},
-{q:"外国船の乗船料金の決まり方は?",a:"予約の時期や混み具合で変わる変動制",x:["1年を通じて同じ","出航日に近いほど必ず高い","抽選で決まる"],n:"発売直後の早期割引と、出航間際の値下げが狙い目とされます。"},
-{q:"横浜ハンマーヘッド(新港ふ頭客船ターミナル)が開業したのは?",a:"2019年",x:["2002年","2012年","2024年"],n:"これで横浜港の客船ターミナルは3か所になりました。"},
-{q:"横浜港の客船ターミナルに入らないものは?",a:"本牧ふ頭",x:["大さん橋","新港ふ頭","大黒ふ頭"],n:"客船ターミナルは大さん橋、新港ふ頭、大黒ふ頭の3か所です。",eq:"横浜港の客船ターミナル3か所はどこ?",ea:"大さん橋、新港ふ頭、大黒ふ頭です。"},
-{q:"氷川丸が係留されている公園は?",a:"山下公園",x:["臨港パーク","港の見える丘公園","象の鼻パーク"],n:"関東大震災のがれきを埋め立てて造られた公園です。"},
-{q:"船内のインターネットについて正しいのは?",a:"有料のことが多く、衛星回線を使う",x:["どの船でも無料で使い放題","海の上では一切使えない","客室の電話線で接続する"],n:"スターリンクの導入で速度は良くなってきています。",eq:"船内のインターネットは、どんな回線を使う?",ea:"衛星回線です。有料のことが多いです。"},
-{q:"量の多い料理を少なめにしてほしいとき、注文で伝える言葉は?",a:"ハーフポーション",x:["アーリーバード","フリーシーティング","テーブルチャージ"],n:"スモールポーションとも言えます。"},
-{q:"飛行機と比べたとき、船に持ち込む荷物の重さは?",a:"基本的に重量制限がない",x:["1人20キロまで","1人10キロまで","飛行機と同じ制限"],n:"ただし港までの飛行機には制限があるので注意が要ります。"}
+{q:"船内のカジノは、いつ営業しているでしょうか?",a:"公海上を航海しているあいだ",x:["港に停泊しているあいだ","寄港地に着いた日の夜","24時間いつでも"],n:"営業するのは、公海上を航海しているあいだだけです。場内での写真撮影も禁止されています。",ea:"公海上を航海しているあいだです。場内での写真撮影も禁止されています。"},
+{q:"船長主催のウェルカムパーティーの日は、ふつうどんな服装が指定されるでしょうか?",a:"フォーマル",x:["カジュアル","スマートカジュアル","指定なし"],n:"この日のドレスコードは、フォーマルに指定されるのが通例です。",ea:"フォーマルです。この日は、フォーマルに指定されるのが通例です。"},
+{q:"寄港地での最終乗船時刻は、出航時刻のどれくらい前に決められているでしょうか?",a:"30〜60分前",x:["5〜10分前","2〜3時間前","出航時刻ちょうど"],n:"出航時刻は、船が港を離れる時刻です。乗り込める最後の時刻ではありません。",ea:"30分から60分前です。出航時刻は船が港を離れる時刻で、乗り込める最後の時刻ではありません。"},
+{q:"客室のセーフティボックスには、ふつう何桁の番号を設定するでしょうか?",a:"4桁",x:["3桁","6桁","8桁"],n:"自分で4桁の番号を決めます。最終日は、取り出し忘れに気をつけましょう。",ea:"4桁です。最終日は、取り出し忘れに気をつけましょう。"},
+{q:"船内の免税店で買ったお酒は、どうなるでしょうか?",a:"下船まで船が預かる",x:["その場で開けて飲める","客室にすぐ届く","寄港地の港で受け取る"],n:"買ったお酒は、下船のときまで船が保管します。船内で開けることはできません。",ea:"下船のときまで、船が預かります。船内で開けることはできません。"},
+{q:"下船のとき、スーツケースはどうすればよいでしょうか?",a:"前夜に客室前の廊下へ出しておく",x:["当日の朝に自分でターミナルまで運ぶ","レセプションに並べて預ける","客室に置いたまま下船する"],n:"これをバゲージアウトと呼びます。下船タグを付けて廊下に出しておくと、翌朝ターミナルに下ろしてもらえます。",ea:"前の晩に、客室の前の廊下に出しておきます。これをバゲージアウトと呼びます。翌朝、ターミナルに下ろしてもらえます。"},
+{q:"自動で加算されるチップは、1泊あたりどれくらいが目安でしょうか?",a:"10〜25ドル",x:["1〜2ドル","50〜80ドル","100ドル以上"],n:"金額は、船会社や客室の区分によって変わります。チップが代金に含まれている船や、チップのいらない船もあります。",ea:"10ドルから25ドルくらいです。船会社や客室の区分によって変わります。チップが代金に含まれている船もあります。"},
+{q:"アメリカ系の船会社では、船内でどの通貨が基本になるでしょうか?",a:"米ドル",x:["ユーロ","日本円","寄港地ごとの通貨"],n:"ヨーロッパ系の船会社では、ユーロでの表記が基本です。",ea:"米ドルです。ヨーロッパ系の船会社では、ユーロが基本です。"},
+{q:"右舷のことを、英語で何と言うでしょうか?",a:"スターボードサイド",x:["ポートサイド","バウ","スターン"],n:"左舷はポートサイドと言います。どちら側で港に着くかは、港の事情で変わります。",ea:"スターボードサイドです。左舷はポートサイドと言います。"},
+{q:"左舷のことを、英語で何と言うでしょうか?",a:"ポートサイド",x:["スターボードサイド","ブリッジ","デッキサイド"],n:"名前のとおり、港に接する側という意味です。ただ、実際にどちら側で着くかは、港によって変わります。",ea:"ポートサイドです。港に接する側という意味ですが、実際にどちら側で着くかは、港によって変わります。"},
+{q:"ドレスコードのスマートカジュアルと、ほぼ同じ意味で使われる言葉は何でしょうか?",a:"インフォーマル",x:["フォーマル","リゾートカジュアル","セミフォーマルより上"],n:"高級なレストランに出かけるときのような、上品な装いのことです。",ea:"インフォーマルです。高級なレストランに出かけるときのような、上品な装いのことです。"},
+{q:"船内の医務室について、正しいものはどれでしょうか?",a:"自費診療なので旅行保険が必要",x:["診療はすべて無料","健康保険証がそのまま使える","医務室のない船が多い"],n:"医務室は必ずありますが、費用は自己負担になります。",eq:"船内の医務室の診療費は、どういう扱いになるでしょうか?",ea:"自費での診療になります。旅行保険に入っておく必要があります。"},
+{q:"1人で客室を使うと、料金はふつうどうなるでしょうか?",a:"追加料金がかかる",x:["半額になる","変わらない","1人では予約できない"],n:"客室は2人で使うのが原則です。1人用の客室がある船も出てきています。",ea:"追加料金がかかります。客室は2人で使うのが原則だからです。1人用の客室がある船も出てきています。"},
+{q:"クルーズカードの役割に、入らないものはどれでしょうか?",a:"パスポートの代わり",x:["身分証","客室の鍵","船内での会計"],n:"身分証、鍵、会計の3つの役割を兼ねています。ただ、パスポートの代わりにはなりません。",eq:"クルーズカードが兼ねている3つの役割は、何でしょうか?",ea:"身分証、客室の鍵、船内での会計です。パスポートの代わりにはなりません。"},
+{q:"客室の壁やドアにマグネットが付くのは、なぜでしょうか?",a:"船が鉄でできているから",x:["壁に磁石が埋め込まれているから","専用のボードがあるから","木の壁だから"],n:"船内新聞を貼ったり、ストラップを掛けたりするのに使えます。",ea:"船が鉄でできているからです。船内新聞を貼ったり、ストラップを掛けたりするのに使えます。"},
+{q:"持ち物に蛍光ペンがすすめられているのは、なぜでしょうか?",a:"船内新聞の予定に印を付けるため",x:["荷物の札に名前を書くため","精算書に署名するため","チップの封筒に書くため"],n:"催しが同じ時間帯に重なるので、前の晩に印を付けて予定を立てます。",ea:"船内新聞の予定に、印を付けるためです。催しが同じ時間帯に重なるので、前の晩に予定を立てておきます。"},
+{q:"船内新聞は、いつ客室に届くでしょうか?",a:"前日の夜",x:["当日の昼","下船の朝だけ","乗船時に全日分まとめて"],n:"次の日の催し、お店の営業時間、集合の時刻などが載っています。",ea:"前の日の夜です。次の日の催しや、集合の時刻などが載っています。"},
+{q:"客室で喫煙のルールを破ると、どうなることがあるでしょうか?",a:"次の寄港地で下船させられる",x:["注意されるだけで終わる","喫煙できる客室に移される","罰金を払えば許される"],n:"安全な運航のため、たばこを吸えるのは決められた場所だけです。",ea:"次の寄港地で、船を降ろされることがあります。たばこを吸えるのは、決められた場所だけです。"},
+{q:"外国船の乗船料金は、どのように決まるでしょうか?",a:"予約の時期や混み具合で変わる変動制",x:["1年を通じて同じ","出航日に近いほど必ず高い","抽選で決まる"],n:"発売直後の早期割引と、出航が近づいてからの値下げが、狙い目とされています。",ea:"予約の時期や混み具合で変わる、変動制です。発売直後の早期割引と、出航が近づいてからの値下げが、狙い目とされています。"},
+{q:"横浜ハンマーヘッド(新港ふ頭客船ターミナル)が開業したのは、何年でしょうか?",a:"2019年",x:["2002年","2012年","2024年"],n:"これで、横浜港の客船ターミナルは3か所になりました。",ea:"2019年です。これで、横浜港の客船ターミナルは3か所になりました。"},
+{q:"横浜港の客船ターミナルに、入らないものはどれでしょうか?",a:"本牧ふ頭",x:["大さん橋","新港ふ頭","大黒ふ頭"],n:"客船ターミナルは、大さん橋、新港ふ頭、大黒ふ頭の3か所です。",eq:"横浜港の客船ターミナルは3か所あります。どこでしょうか?",ea:"大さん橋、新港ふ頭、大黒ふ頭です。"},
+{q:"氷川丸が係留されているのは、どの公園でしょうか?",a:"山下公園",x:["臨港パーク","港の見える丘公園","象の鼻パーク"],n:"関東大震災のがれきを埋め立てて造られた公園です。",ea:"山下公園です。関東大震災のがれきを埋め立てて造られた公園です。"},
+{q:"船内のインターネットについて、正しいものはどれでしょうか?",a:"有料のことが多く、衛星回線を使う",x:["どの船でも無料で使い放題","海の上では一切使えない","客室の電話線で接続する"],n:"スターリンクが導入されて、速度は良くなってきています。",eq:"船内のインターネットは、どんな回線を使っているでしょうか?",ea:"衛星回線です。有料のことが多いです。"},
+{q:"量の多い料理を少なめにしてほしいとき、注文で何と伝えればよいでしょうか?",a:"ハーフポーション",x:["アーリーバード","フリーシーティング","テーブルチャージ"],n:"スモールポーションと言っても伝わります。",ea:"ハーフポーションです。スモールポーションと言っても伝わります。"},
+{q:"飛行機と比べると、船に持ち込む荷物の重さはどうなっているでしょうか?",a:"基本的に重量制限がない",x:["1人20キロまで","1人10キロまで","飛行機と同じ制限"],n:"ただし、港まで飛行機で行く場合は、飛行機の制限があるので注意が必要です。",ea:"基本的に、重さの制限はありません。ただし、港まで飛行機で行く場合は、飛行機の制限に注意が必要です。"}
+];
+// 飛鳥IIIの問題。船会社の乗船案内(2025〜2026年版)と就航時の報道から作成。乗る前に最新の案内で確かめる
+const ASUKA=[
+{q:"飛鳥IIIが就航したのは、いつでしょうか?",a:"2025年7月",x:["2019年4月","2022年10月","2026年12月"],n:"2025年7月20日に、横浜港から最初の航海に出ました。",ea:"2025年7月です。7月20日に、横浜港から最初の航海に出ました。"},
+{q:"飛鳥IIIは、郵船クルーズにとって何年ぶりの新しく造った客船でしょうか?",a:"約34年ぶり",x:["約5年ぶり","約15年ぶり","約60年ぶり"],n:"1991年に完成した初代の飛鳥以来の新造船です。いまは飛鳥IIとの2隻で運航しています。",ea:"約34年ぶりです。1991年に完成した初代の飛鳥以来の新造船です。"},
+{q:"飛鳥IIIの総トン数は、どれくらいでしょうか?",a:"約5万2千トン",x:["約1万トン","約10万トン","約22万トン"],n:"飛鳥IIの約5万トンを上回り、日本船籍の客船では最大です。",ea:"約5万2千トンです。飛鳥IIを上回り、日本船籍の客船では最大です。"},
+{q:"飛鳥IIIの全長は、どれくらいでしょうか?",a:"230メートル",x:["120メートル","330メートル","450メートル"],n:"幅は約30メートル、デッキは13層あります。",ea:"230メートルです。幅は約30メートル、デッキは13層あります。"},
+{q:"飛鳥IIIの乗客定員は、どれくらいでしょうか?",a:"約740人",x:["約300人","約2000人","約4000人"],n:"資料によって740人とも744人とも書かれています。飛鳥IIより100人以上少なくして、一人ひとりへのサービスを手厚くしています。",ea:"約740人です。飛鳥IIより100人以上少なくして、サービスを手厚くしています。"},
+{q:"飛鳥IIIの船籍港は、どこでしょうか?",a:"横浜",x:["神戸","東京","パナマ"],n:"日本の船なので、船内の通貨は円です。",ea:"横浜です。日本の船なので、船内の通貨は円です。"},
+{q:"飛鳥IIIの客室について、正しいものはどれでしょうか?",a:"全室にバルコニーとバスタブがある",x:["窓のない内側客室が多い","バスタブはスイートだけ","バルコニーはペントハウスだけ"],n:"日本の暮らし方に合わせて、全室にバスタブを付けています。",eq:"飛鳥IIIの客室すべてに付いているものは、何でしょうか?",ea:"海に面したバルコニーと、バスタブです。"},
+{q:"飛鳥IIIの客室クラスに、入らないものはどれでしょうか?",a:"エコノミー",x:["ペントハウス","スイート","バルコニー"],n:"客室クラスは、ペントハウス、スイート、バルコニーの3つです。",eq:"飛鳥IIIの3つの客室クラスは、何でしょうか?",ea:"ペントハウス、スイート、バルコニーの3つです。"},
+{q:"1人で使うために作られた客室は、どれでしょうか?",a:"ソロバルコニー",x:["アスカバルコニー","ジュニアスイート","ミッドシップスイート"],n:"広さは約19平方メートルで、おひとりさま向けの客室として新しく設けられました。",ea:"ソロバルコニーです。おひとりさま向けの客室として、新しく設けられました。"},
+{q:"ミッドシップスイートのうち47室には、どんなテーマがあるでしょうか?",a:"47都道府県",x:["世界の港町","12星座","二十四節気"],n:"1室に1つの都道府県が割り当てられ、その土地の工芸品や名産品が用意されています。",ea:"47都道府県です。部屋ごとに、その土地の工芸品や名産品が用意されています。"},
+{q:"飛鳥IIIには、レストランが何か所あるでしょうか?",a:"6か所",x:["2か所","10か所","15か所"],n:"そのうち4か所は、夕食に予約が必要です。",ea:"6か所です。そのうち4か所は、夕食に予約が必要です。"},
+{q:"フランス料理のレストランは、どれでしょうか?",a:"ノブレス",x:["アルマーレ","海彦","エムスガーデン"],n:"コースとアラカルトから選べ、メニューは月ごとに変わります。夕食は予約制です。",ea:"ノブレスです。メニューは月ごとに変わり、夕食は予約制です。"},
+{q:"イタリア料理のレストランは、どれでしょうか?",a:"アルマーレ",x:["ノブレス","パペンブルグ","フォーシーズン・ダイニングルーム"],n:"魚介と肉が中心です。席料がかかり、13歳未満は利用できません。",ea:"アルマーレです。席料がかかり、13歳未満は利用できません。"},
+{q:"グリル料理のレストランは、どれでしょうか?",a:"パペンブルグ",x:["アルマーレ","海彦","ビスタラウンジ"],n:"11デッキにあるレストランで、夕食は予約制です。",ea:"パペンブルグです。11デッキにあり、夕食は予約制です。"},
+{q:"和食のレストランは、どれでしょうか?",a:"海彦",x:["ノブレス","アルマーレ","マリナーズクラブ"],n:"席料は、アルマーレが8000円、海彦が1万円です(税別。ペントハウスの客は無料)。",ea:"海彦です。夕食は予約制で、席料がかかります。"},
+{q:"ビュッフェ形式のレストランは、どれでしょうか?",a:"エムスガーデン",x:["フォーシーズン・ダイニングルーム","ノブレス","リュミエール シアター"],n:"11デッキの船尾側にあります。",ea:"エムスガーデンです。11デッキの船尾側にあります。"},
+{q:"初代の飛鳥から続く名前を持つ、朝・昼・夕に使えるレストランはどれでしょうか?",a:"フォーシーズン・ダイニングルーム",x:["エムスガーデン","アルマーレ","パペンブルグ"],n:"日本で生まれた洋食を、季節の食材で出すオールデイダイニングです。",ea:"フォーシーズン・ダイニングルームです。日本で生まれた洋食を、季節の食材で出します。"},
+{q:"露天風呂のある展望大浴場の名前は、どれでしょうか?",a:"グランドスパ",x:["アスカサロン&スパ","アルバトロスプール","スタジオA3"],n:"12デッキの船首にあり、進む方向の海を眺めながら入浴できます。サウナもあります。",ea:"グランドスパです。12デッキの船首にあり、進む方向の海を眺めながら入浴できます。"},
+{q:"船首にある、展望のよいラウンジはどれでしょうか?",a:"ビスタラウンジ",x:["マリナーズクラブ","スプリットカウンター","ギャラリーカフェ"],n:"11デッキの船首にあります。夕日や入港の景色を見るのに向いています。",ea:"ビスタラウンジです。夕日や入港の景色を見るのに向いています。"},
+{q:"カジノ アンティで勝ったチップは、どうなるでしょうか?",a:"現金にも記念品にも換えられない",x:["現金に換えられる","船内の買い物に使える","下船の日に記念品と換えられる"],n:"飛鳥IIIは日本船籍なので、換えられません。18歳未満はゲームに参加できません。",ea:"現金にも記念品にも換えられません。飛鳥IIIは日本船籍だからです。"},
+{q:"飛鳥IIIで、乗組員へのチップはどうするでしょうか?",a:"いらない",x:["1泊15ドルが自動で加算される","下船の日に封筒で渡す","食事のたびに1割払う"],n:"外国船の多くと違い、チップは必要ありません。",ea:"いりません。外国船の多くと違い、チップは必要ありません。"},
+{q:"飛鳥IIIで、夕方以降の服装はどう案内されているでしょうか?",a:"エレガントカジュアル",x:["毎晩フォーマル","服装の決まりはない","動きやすいスポーツウェア"],n:"日中はくつろげる服装でかまいません。夕方以降は、ショートパンツ、ビーチサンダル、野球帽などを控えます。",ea:"エレガントカジュアルです。夕方以降は、ショートパンツやビーチサンダル、野球帽などを控えます。"},
+{q:"飛鳥IIIで、たばこを吸える場所はどこでしょうか?",a:"12デッキの喫煙ルームだけ",x:["自分の客室のバルコニー","外のデッキならどこでも","客室の中"],n:"客室、バルコニー、外のデッキは、すべて禁煙です。20歳未満は喫煙ルームに入れません。",ea:"12デッキの喫煙ルームだけです。客室もバルコニーも、外のデッキも禁煙です。"},
+{q:"飛鳥IIIのインターネットについて、正しいものはどれでしょうか?",a:"Wi-Fiは無料だが、ネット接続は割高",x:["すべて無料で使い放題","客室では一切つながらない","携帯電話の電波でいつもつながる"],n:"船内のWi-Fiにはつなげますが、インターネットは衛星回線を使うため、料金が割高です。",eq:"飛鳥IIIのインターネットは、どんな回線を使っているでしょうか?",ea:"衛星回線です。船内のWi-Fiにはつなげますが、インターネットの料金は割高です。"},
+{q:"飛鳥IIIに持ち込めない刃物は、刃渡り何センチを超えるものでしょうか?",a:"6センチ",x:["3センチ","15センチ","20センチ"],n:"はさみは、刃渡り8センチを超えると持ち込めません。",ea:"6センチです。はさみは、刃渡り8センチを超えると持ち込めません。"},
+{q:"乗船の日に預けられる荷物の重さは、1個何キロまででしょうか?",a:"30キロ",x:["10キロ","20キロ","50キロ"],n:"縦・横・高さの合計は2メートル以内です。乗船日、名前、客室番号を書いた荷札を付けます。モバイルバッテリーは預けずに手元で持ちます。",ea:"30キロです。縦・横・高さの合計は2メートル以内です。モバイルバッテリーは預けずに手元で持ちます。"},
+{q:"飛鳥IIIで、船内で使ったお金はいつまとめて払うでしょうか?",a:"下船の日",x:["毎晩寝る前","寄港地に着くたび","乗船の日に前払い"],n:"代金は客室に付けておき、クレジットカードか現金で払います。",ea:"下船の日です。クレジットカードか現金で払います。"},
+{q:"アスカプラザに飾られている、人間国宝の室瀬和美さんの作品は何でしょうか?",a:"蒔絵",x:["油絵","ステンドグラス","陶板画"],n:"5デッキの3層吹き抜けのアトリウムの奥にあります。船内には、日本の作家の美術品が数多く飾られています。",ea:"蒔絵です。5デッキの吹き抜けの奥にあります。船内には、日本の作家の美術品が数多く飾られています。"}
 ];
 // 読み上げで読み間違えやすい語を、かなに直す
-const READ=[["右舷","うげん"],["左舷","さげん"],["公海上","こうかいじょう"],["大さん橋","おおさんばし"],["新港ふ頭","しんこうふとう"],["大黒ふ頭","だいこくふとう"],["氷川丸","ひかわまる"],["荷物札","にもつふだ"],["入りの札","入りのふだ"],["下船","げせん"],["酒類","しゅるい"],["1泊","いっぱく"],["米ドル","べいドル"],["3役","さんやく"],["3か所","さんかしょ"],["何桁","なんけた"],["4桁","よんけた"],["2名","にめい"],["1人","ひとり"],["朝昼夕","あさひるゆう"],["居間","いま"],["生演奏","なまえんそう"],["窓際","まどぎわ"],["寄港地","きこうち"],["係留","けいりゅう"],["接岸","せつがん"]];
+const READ=[["飛鳥III","あすかスリー"],["飛鳥II","あすかツー"],["刃渡り","はわたり"],["蒔絵","まきえ"],["席料","せきりょう"],["船首","せんしゅ"],["船尾","せんび"],["船籍港","せんせきこう"],["船籍","せんせき"],["初代","しょだい"],["荷札","にふだ"],["室瀬和美","むろせかずみ"],["海彦","うみひこ"],["20歳","はたち"],["何か所","なんかしょ"],["6か所","ろっかしょ"],["4か所","よんかしょ"],["右舷","うげん"],["左舷","さげん"],["公海上","こうかいじょう"],["大さん橋","おおさんばし"],["新港ふ頭","しんこうふとう"],["大黒ふ頭","だいこくふとう"],["氷川丸","ひかわまる"],["荷物札","にもつふだ"],["入りの札","入りのふだ"],["札です","ふだです"],["下船","げせん"],["酒類","しゅるい"],["1泊","いっぱく"],["米ドル","べいドル"],["3役","さんやく"],["3か所","さんかしょ"],["3つ","みっつ"],["何桁","なんけた"],["4桁","よんけた"],["2名","にめい"],["2人","ふたり"],["1人","ひとり"],["朝昼夕","あさひるゆう"],["居間","いま"],["生演奏","なまえんそう"],["窓際","まどぎわ"],["寄港地","きこうち"],["係留","けいりゅう"],["接岸","せつがん"],["前の晩","まえのばん"],["何年","なんねん"],["何と","なんと"],["何でしょう","なんでしょう"],["何のこと","なんのこと"]];
 function sayify(s){
-  s=s.replace(/\(.*?\)/g,"").replace(/[「」]/g,"").replace(/〜/g,"から").replace(/[?\uFF1F]/g,"\uFF1F").replace(/\s+/g,"");
+  s=s.replace(/\(.*?\)/g,"").replace(/[「」]/g,"").replace(/〜/g,"から").replace(/[?？]/g,"？").replace(/\s+/g,"");
   READ.forEach(function(p){s=s.split(p[0]).join(p[1])});
-  return s.replace(/。+/g,"。").replace(/。\uFF1F/g,"\uFF1F");
+  return s.replace(/。+/g,"。").replace(/。？/g,"？");
 }
 function pad(n){return String(n).padStart(2,"0")}
 function buildAll(){
   const out=[];
-  TERMS.forEach(function(t,i){out.push({id:"t"+pad(i+1),c:"term",kind:"船内の用語",prompt:"次の説明に合う用語は?",body:t.d,a:t.t,
+  TERMS.forEach(function(t,i){out.push({id:"t"+pad(i+1),c:"term",kind:"船内の用語",prompt:"次の説明は、何のことでしょう?",body:t.d+"。",a:t.t,
     pool:TERMS.filter(function(o){return o.g===t.g&&o!==t}).map(function(o){return o.t}),
     n:t.t+"("+t.e+")。"+t.d+"。",ea:t.t+"("+t.e+")",
-    sq:sayify("次の説明に合う用語は何でしょう。"+t.d+"。"),sa:sayify("答えは、"+t.t+"。"),alang:"ja"})});
+    sq:sayify("次の説明は、何のことでしょう。"+t.d+"。"),qlang:"ja",sa:sayify("答えは、"+t.t+"です。"),alang:"ja"})});
   PHRASES.forEach(function(p,i){out.push({id:"p"+pad(i+1),c:"phrase",kind:"場面別の英語",prompt:"英語で言うと?",body:p.j,a:p.e,
     pool:PHRASES.filter(function(o){return o!==p}).map(function(o){return o.e}),
-    n:"",ea:p.e,sq:sayify("英語で言ってみましょう。"+p.j),sa:p.e,alang:"en"})});
-  FACTS.forEach(function(f,i){const ea=f.ea||(f.a+"。"+f.n);out.push({id:"f"+pad(i+1),c:"fact",kind:"乗船の知識",prompt:f.q,body:"",a:f.a,
-    pool:f.x,n:f.n,eprompt:f.eq||f.q,ea:ea,sq:sayify(f.eq||f.q),sa:sayify("答えは、"+ea),alang:"ja"})});
+    n:"",ea:p.e,sq:sayify("英語で言ってみましょう。"+p.j),qlang:"ja",sa:p.e,alang:"en"})});
+  // 逆向き:英語を聞いて、日本語の意味を答える
+  PHRASES.forEach(function(p,i){out.push({id:"r"+pad(i+1),c:"rev",kind:"英語を聞いて答える",prompt:"日本語にすると?",body:p.e,blang:"en",a:p.j,
+    pool:PHRASES.filter(function(o){return o!==p}).map(function(o){return o.j}),
+    n:"",ea:p.j,sq:p.e,qlang:"en",sa:sayify("意味は、"+p.j),alang:"ja"})});
+  function addFact(f,i,c,pre,kind){const ea=f.ea||(f.a+"。"+f.n);out.push({id:pre+pad(i+1),c:c,kind:kind,prompt:f.q,body:"",a:f.a,
+    pool:f.x,n:f.n,eprompt:f.eq||f.q,ea:ea,sq:sayify(f.eq||f.q),qlang:"ja",sa:sayify("答えは、"+ea),alang:"ja"})}
+  FACTS.forEach(function(f,i){addFact(f,i,"fact","f","乗船の知識")});
+  ASUKA.forEach(function(f,i){addFact(f,i,"asuka","a","飛鳥III")});
   return out;
 }
 /*DATA-END*/
@@ -319,9 +374,13 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const pick=(a,n)=>shuffle(a).slice(0,n);
 
 /* ---------- 設定(この端末だけに保存) ---------- */
-const SKEY="cruise-quiz-set",BKEY="cruise-quiz-best";
+const SKEY="cruise-quiz-set",BKEY="cruise-quiz-best",WKEY="cruise-quiz-weak";
 let S={mode:"quiz",len:10,read:0,think:5,vp:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
+// 苦手な問題:{問題ID:あと何回正解すれば外れるか}
+function loadWeak(){try{return JSON.parse(localStorage.getItem(WKEY))||{}}catch(e){return {}}}
+function saveWeak(w){try{localStorage.setItem(WKEY,JSON.stringify(w))}catch(e){}}
+function paintWeak(){const w=loadWeak(),n=ALL.filter(q=>w[q.id]).length;$("cat-weak").hidden=!n;$("n-weak").textContent=n+"問"}
 function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
 function loadBest(){try{return JSON.parse(localStorage.getItem(BKEY))||{}}catch(e){return {}}}
 function saveBest(b){try{localStorage.setItem(BKEY,JSON.stringify(b))}catch(e){}}
@@ -408,18 +467,20 @@ $("vpFile").addEventListener("change",async e=>{
 
 /* ---------- 出題 ---------- */
 function draw(cat,n){
-  const pool=ALL.filter(q=>cat==="all"||q.c===cat);
+  const wk=loadWeak();
+  const pool=ALL.filter(q=>cat==="all"||(cat==="weak"?wk[q.id]:q.c===cat));
+  if(cat==="weak"){if(!n||n>=pool.length)return shuffle(pool);return pick(pool,n)}
   if(!n||n>=pool.length)return shuffle(pool);
   if(cat!=="all")return pick(pool,n);
-  const by={term:[],phrase:[],fact:[]};shuffle(pool).forEach(q=>by[q.c].push(q));
-  const out=[],keys=["term","phrase","fact"];let i=0;
-  while(out.length<n&&keys.some(k=>by[k].length)){const k=keys[i%3];if(by[k].length)out.push(by[k].pop());i++}
+  const keys=["term","phrase","rev","fact","asuka"],by={};keys.forEach(k=>by[k]=[]);shuffle(pool).forEach(q=>by[q.c].push(q));
+  const out=[];let i=0;
+  while(out.length<n&&keys.some(k=>by[k].length)){const k=keys[i%keys.length];if(by[k].length)out.push(by[k].pop());i++}
   return shuffle(out);
 }
 let cat="all",set=[],idx=0,score=0,wrong=[],tok=0,paused=false;
 function show(id){["start","quiz","ear","result"].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
 function showBest(){
-  const b=loadBest(),names={all:"ぜんぶ",term:"用語",phrase:"英語",fact:"知識"};
+  const b=loadBest(),names={all:"ぜんぶ",term:"用語",phrase:"英語",rev:"聞き取り",fact:"知識",asuka:"飛鳥III"};
   const parts=Object.keys(names).filter(k=>b[k]!=null).map(k=>names[k]+" "+b[k]+"%");
   $("best").textContent=parts.length?"4択の最高正答率  "+parts.join(" / "):"";
 }
@@ -434,9 +495,9 @@ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",(
 document.querySelectorAll("[data-len]").forEach(b=>b.addEventListener("click",()=>{S.len=+b.dataset.len;save();paintSet()}));
 document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",()=>{S.read=+b.dataset.read;save();paintSet();if(S.read)unlock()}));
 document.querySelectorAll("[data-think]").forEach(b=>b.addEventListener("click",()=>{S.think=+b.dataset.think;save();paintSet()}));
-function begin(){unlock();stopSound();tok++;set=draw(cat,S.len);idx=0;score=0;wrong=[];if(S.mode==="ear"){show("ear");paused=false;earRun()}else{show("quiz");render()}}
+function begin(){unlock();stopSound();tok++;set=draw(cat,S.len);if(!set.length){goHome();return}idx=0;score=0;wrong=[];if(S.mode==="ear"){show("ear");paused=false;earRun()}else{show("quiz");render()}}
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{cat=b.dataset.cat;begin()}));
-function goHome(){tok++;stopSound();showBest();show("start")}
+function goHome(){tok++;stopSound();showBest();paintWeak();show("start")}
 $("quit1").addEventListener("click",goHome);$("quit2").addEventListener("click",goHome);
 $("again").addEventListener("click",begin);$("home").addEventListener("click",goHome);
 
@@ -446,8 +507,8 @@ function render(){
   $("prog").style.width=(idx/set.length*100)+"%";
   $("pos").textContent=(idx+1)+" / "+set.length+" 問";
   $("sc").textContent="正解 "+score;
-  $("kind").textContent=q.kind;$("prompt").textContent=q.prompt;$("qbody").textContent=q.body;$("qbody").hidden=!q.body;
-  $("fb").hidden=true;$("next").hidden=true;$("speak").hidden=true;
+  $("kind").textContent=q.kind;$("prompt").textContent=q.prompt;$("qbody").textContent=q.body;$("qbody").hidden=!q.body;$("qbody").lang=q.blang||"ja";
+  $("fb").hidden=true;$("next").hidden=true;$("speak").hidden=q.c!=="rev";
   const box=$("opts");box.textContent="";
   shuffle([q.a,...pick(q.pool,3)]).forEach((o,i)=>{
     const b=document.createElement("button");
@@ -456,23 +517,24 @@ function render(){
     b.addEventListener("click",()=>answer(o,b));
     box.appendChild(b);
   });
-  if(S.read)speak(q.id+"q",q.sq,"ja");
+  if(S.read||q.c==="rev")speak(q.id+"q",q.sq,q.qlang);
 }
 function answer(o,btn){
   const q=set[idx],ok=o===q.a;
   [...$("opts").children].forEach(b=>{b.disabled=true;if(b.textContent===q.a)b.classList.add("ok")});
+  const wk=loadWeak();if(ok){if(wk[q.id]){wk[q.id]--;if(wk[q.id]<=0)delete wk[q.id]}}else wk[q.id]=2;saveWeak(wk);
   if(ok)score++;else{btn.classList.add("ng");wrong.push({q:q.prompt+(q.body?" "+q.body:""),a:q.a,n:q.n})}
   $("fb").className="fb "+(ok?"ok":"ng");
   $("fbh").textContent=ok?"正解":"不正解。正しくは「"+q.a+"」";
   $("fbt").textContent=q.n;
   $("fb").hidden=false;
   $("sc").textContent="正解 "+score;
-  $("speak").hidden=q.c!=="phrase";
+  $("speak").hidden=q.c!=="phrase"&&q.c!=="rev";
   $("next").textContent=idx+1<set.length?"次の問題へ":"結果を見る";
   $("next").hidden=false;$("next").focus();
   if(S.read)speak(q.id+"a",q.sa,q.alang);
 }
-$("speak").addEventListener("click",()=>{unlock();const q=set[idx];speak(q.id+"a",q.sa,q.alang)});
+$("speak").addEventListener("click",()=>{unlock();const q=set[idx];if(q.c==="rev")speak(q.id+"q",q.sq,"en");else speak(q.id+"a",q.sa,q.alang)});
 $("next").addEventListener("click",()=>{stopSound();idx++;idx<set.length?render():finish()});
 function finish(){
   const pct=Math.round(score/set.length*100);
@@ -482,7 +544,7 @@ function finish(){
   const ul=$("rev");ul.textContent="";
   $("revh").hidden=!wrong.length;
   wrong.forEach(w=>{const li=document.createElement("li"),b=document.createElement("b"),s=document.createElement("span");b.textContent=w.q;s.textContent="正解: "+w.a+(w.n&&w.n!==w.a?"  "+w.n:"");li.append(b,s);ul.appendChild(li)});
-  const best=loadBest();if(best[cat]==null||pct>best[cat]){best[cat]=pct;saveBest(best)}
+  const best=loadBest();if(cat!=="weak"&&(best[cat]==null||pct>best[cat])){best[cat]=pct;saveBest(best)}
   show("result");
 }
 
@@ -495,9 +557,9 @@ async function earRun(){
     const q=set[idx];
     $("eprog").style.width=(idx/set.length*100)+"%";
     $("epos").textContent=(idx+1)+" / "+set.length+" 問";$("ekindr").textContent=S.vp&&clips.size?"VOICEPEAKの声":"内蔵音声";
-    $("ekind").textContent=q.kind;$("eprompt").textContent=q.c==="fact"?q.eprompt:q.prompt;$("ebody").textContent=q.body;$("ebody").hidden=!q.body;
+    $("ekind").textContent=q.kind;$("eprompt").textContent=q.eprompt||q.prompt;$("ebody").textContent=q.body;$("ebody").hidden=!q.body;$("ebody").lang=q.blang||"ja";
     $("eans").textContent="";$("estate").textContent="問題を読んでいます";
-    await speak(q.id+"q",q.sq,"ja");if(my!==tok)return;
+    await speak(q.id+"q",q.sq,q.qlang);if(my!==tok)return;
     for(let s=S.think;s>0;s--){$("estate").textContent="考える時間 あと"+s+"秒";await wait(1000);if(my!==tok)return}
     $("estate").textContent="答えを読んでいます";$("eans").textContent=q.ea;$("eans").lang=q.alang==="en"?"en":"ja";
     await speak(q.id+"a",q.sa,q.alang);if(my!==tok)return;
@@ -522,7 +584,10 @@ $("enext").addEventListener("click",()=>{unlock();paused=false;idx=Math.min(idx+
 $("n-term").textContent=ALL.filter(q=>q.c==="term").length+"問";
 $("n-phrase").textContent=ALL.filter(q=>q.c==="phrase").length+"問";
 $("n-fact").textContent=ALL.filter(q=>q.c==="fact").length+"問";
+$("n-rev").textContent=ALL.filter(q=>q.c==="rev").length+"問";
+$("n-asuka").textContent=ALL.filter(q=>q.c==="asuka").length+"問";
 $("n-all").textContent=ALL.length+"問";
+paintWeak();
 paintSet();showBest();
 // 通信なしでも開けるよう、この端末にアプリを保存する(公開先で開いたときだけ働く)
 try{

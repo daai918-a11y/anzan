@@ -1,5 +1,5 @@
 // クルーズ用語クイズを端末に保存して、通信なしでも開けるようにする
-const CACHE = 'cruise-v1';
+const CACHE = 'cruise-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
