@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電気の基礎クイズ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="電気">
+<meta name="theme-color" content="#3a2d12">
+<style>
+/* 作業ノートの1ページ。焦げ茶のインク、生成りの紙、銅色を進行表示だけに使う。1列、最大幅560px。通信なしで動くよう端末の書体だけを使う */
+:root{--bg:#f0ece4;--surface:#fbf9f5;--ink:#3a2d12;--muted:#7a6a52;--line:#d9cfbd;--accent:#9a5b2a;--flag:#c7902b;--good:#4a7c3f;--bad:#b04434;
+--display:"Hiragino Mincho ProN","Yu Mincho",serif;--body:"Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1810;--surface:#2a2318;--ink:#efe7d7;--muted:#b3a085;--line:#453a28;--accent:#d79455;--flag:#e3b35a;--good:#8ec77c;--bad:#ff8d7e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1810;--surface:#2a2318;--ink:#efe7d7;--muted:#b3a085;--line:#453a28;--accent:#d79455;--flag:#e3b35a;--good:#8ec77c;--bad:#ff8d7e}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.7;padding:20px 16px 48px}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.35}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.head{border-bottom:2px solid var(--ink);padding-bottom:12px}
+.head h1{font-size:1.75rem;font-weight:800}
+.head p{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+</style>
+<header class="head">
+  <h1>電気の基礎クイズ</h1>
+  <p>オームの法則、電力、力率、三相。計算と用語を、目と耳でくり返して思い出します。</p>
+</header>
+
+<style>
+.set{display:flex;flex-direction:column;gap:10px}
+.pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.pick>span{min-width:5em}
+.pick button{background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 14px;color:var(--ink)}
+.pick button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cats{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.cat{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:14px 16px}
+.cat:hover{border-color:var(--accent)}
+.cat b{display:block;font-size:1.05rem}
+.cat small{color:var(--muted);font-size:.85rem}
+.cat span.n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.best{font-size:.9rem;color:var(--muted);margin:14px 0 0}
+.voice{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.voice h2{font-size:1.05rem}
+.voice p{margin:0;font-size:.85rem;color:var(--muted)}
+.voice .row{margin-top:0}
+.file{display:inline-flex;align-items:center;border:1px solid var(--ink);border-radius:6px;padding:10px 16px;font-weight:700;cursor:pointer}
+</style>
+<section id="start">
+  <div class="set">
+    <div class="pick" role="group" aria-label="遊び方">
+      <span>遊び方</span>
+      <button type="button" id="m-quiz" data-mode="quiz" aria-pressed="true">4択で答える</button>
+      <button type="button" id="m-ear" data-mode="ear" aria-pressed="false">耳で聞く</button>
+    </div>
+    <div class="pick" role="group" aria-label="出題数">
+      <span>出題数</span>
+      <button type="button" id="len5" data-len="5" aria-pressed="false">5問</button>
+      <button type="button" id="len10" data-len="10" aria-pressed="true">10問</button>
+      <button type="button" id="len20" data-len="20" aria-pressed="false">20問</button>
+      <button type="button" id="len0" data-len="0" aria-pressed="false">全部</button>
+    </div>
+    <div class="pick" role="group" aria-label="読み上げ" id="row-read">
+      <span>読み上げ</span>
+      <button type="button" id="read1" data-read="1" aria-pressed="false">する</button>
+      <button type="button" id="read0" data-read="0" aria-pressed="true">しない</button>
+    </div>
+    <div class="pick" role="group" aria-label="考える時間" id="row-think" hidden>
+      <span>考える時間</span>
+      <button type="button" id="th5" data-think="5" aria-pressed="false">5秒</button>
+      <button type="button" id="th8" data-think="8" aria-pressed="true">8秒</button>
+      <button type="button" id="th12" data-think="12" aria-pressed="false">12秒</button>
+    </div>
+  </div>
+  <div class="cats">
+    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>5分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
+    <button type="button" class="cat" id="cat-weak" data-cat="weak" hidden style="border-left-color:var(--bad)"><span><b>苦手な問題</b><small>4択でまちがえた問題だけを解き直す。2回続けて正解すると外れます</small></span><span class="n" id="n-weak"></span></button>
+    <button type="button" class="cat" id="cat-calc" data-cat="calc"><span><b>計算</b><small>オームの法則、合成抵抗、電力、電力量、力率、三相</small></span><span class="n" id="n-calc"></span></button>
+    <button type="button" class="cat" id="cat-term" data-cat="term"><span><b>用語</b><small>説明に合う用語を答える</small></span><span class="n" id="n-term"></span></button>
+    <button type="button" class="cat" id="cat-form" data-cat="form"><span><b>公式</b><small>式の形と、記号の意味</small></span><span class="n" id="n-form"></span></button>
+    <button type="button" class="cat" id="cat-exam" data-cat="exam"><span><b>工事士の知識</b><small>遮断器、スイッチ、単相3線式など</small></span><span class="n" id="n-exam"></span></button>
+    <button type="button" class="cat" id="cat-law" data-cat="law"><span><b>法規・検査</b><small>絶縁抵抗、接地、検査の計器、電気工事士法</small></span><span class="n" id="n-law"></span></button>
+    <button type="button" class="cat" id="cat-unit" data-cat="unit"><span><b>単位と記号</b><small>量の名前、単位、記号を結びつける</small></span><span class="n" id="n-unit"></span></button>
+  </div>
+  <p class="best" id="best"></p>
+  <div class="voice">
+    <h2>読み上げの声</h2>
+    <p id="vpStat">声：端末の内蔵音声</p>
+    <div class="row">
+      <label class="file">声のファイルを読み込む<input id="vpFile" type="file" hidden></label>
+      <button type="button" class="btn ghost" id="vpUse" aria-pressed="false" hidden>VOICEPEAKの声を使う</button>
+      <button type="button" class="btn ghost" id="vpDel" hidden>声を消す</button>
+    </div>
+    <p>声のファイル(denki_voice.json)は、Macで作ってこの端末に読み込みます。読み込んだ声はこの端末の中だけに保存されます。</p>
+    <p id="offStat"></p>
+  </div>
+</section>
+
+<style>
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--flag);transition:width .25s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 16px;margin-top:14px}
+.q .kind{font-size:.8rem;color:var(--accent);font-weight:700;margin:0 0 4px}
+.q h2{font-size:1.2rem;font-weight:600}
+.q .body{margin:8px 0 0;font-size:1.1rem}
+.opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.opt{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-height:48px;overflow-wrap:anywhere}
+.opt:not(:disabled):hover{border-color:var(--accent)}
+.opt:disabled{cursor:default;color:var(--muted)}
+.opt.ok{border:2px solid var(--good);color:var(--ink);font-weight:700}
+.opt.ng{border:2px solid var(--bad);color:var(--ink);text-decoration:line-through}
+.fb{margin-top:14px;border-left:4px solid var(--line);padding:2px 0 2px 12px}
+.fb.ok{border-color:var(--good)}.fb.ng{border-color:var(--bad)}
+.fb b{display:block}.fb p{margin:2px 0 0;font-size:.95rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:12px 20px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn.ghost[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+</style>
+<section id="quiz" hidden>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="meta"><span id="pos"></span><span id="sc"></span></div>
+  <div class="q">
+    <p class="kind" id="kind"></p>
+    <h2 id="prompt"></h2>
+    <p class="body" id="qbody"></p>
+  </div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb" hidden><b id="fbh"></b><p id="fbt"></p></div>
+  <div class="row">
+    <button type="button" class="btn" id="next" hidden>次の問題へ</button>
+    <button type="button" class="btn ghost" id="quit1">やめる</button>
+  </div>
+</section>
+
+<style>
+.state{font-size:.85rem;color:var(--muted);margin:14px 0 0;min-height:1.7em;font-variant-numeric:tabular-nums}
+.ans{margin-top:14px;border-left:4px solid var(--good);padding:2px 0 2px 12px;min-height:3.4em}
+.ans b{display:block;font-size:.8rem;color:var(--muted)}
+.ans p{margin:2px 0 0;font-size:1.1rem;overflow-wrap:anywhere}
+</style>
+<section id="ear" hidden>
+  <div class="bar"><i id="eprog"></i></div>
+  <div class="meta"><span id="epos"></span><span id="ekindr"></span></div>
+  <div class="q">
+    <p class="kind" id="ekind"></p>
+    <h2 id="eprompt"></h2>
+    <p class="body" id="ebody"></p>
+  </div>
+  <p class="state" id="estate" aria-live="polite"></p>
+  <div class="ans"><b>答え</b><p id="eans"></p></div>
+  <div class="row">
+    <button type="button" class="btn" id="epause">一時停止</button>
+    <button type="button" class="btn ghost" id="eagain">もう一度</button>
+    <button type="button" class="btn ghost" id="enext">次へ</button>
+    <button type="button" class="btn ghost" id="quit2">やめる</button>
+  </div>
+</section>
+
+<style>
+.res{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px 16px}
+.res .big{font-family:var(--display);font-size:2.6rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.res .big small{font-size:1rem;color:var(--muted);font-family:var(--body);font-weight:400}
+.rev{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
+.rev li{border-left:4px solid var(--bad);padding-left:12px;font-size:.95rem}
+.rev li b{display:block}
+.rev li span{color:var(--muted)}
+</style>
+<section id="result" hidden>
+  <div class="res">
+    <div class="big"><span id="rs"></span> <small id="rp"></small></div>
+    <p id="rmsg" style="margin:8px 0 0"></p>
+    <h2 id="revh" style="font-size:1.05rem;margin-top:18px">まちがえた問題</h2>
+    <ul class="rev" id="rev"></ul>
+  </div>
+  <div class="row">
+    <button type="button" class="btn" id="again">同じ分野でもう一度</button>
+    <button type="button" class="btn ghost" id="home">分野を選び直す</button>
+  </div>
+</section>
+
+<style>
+.foot{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
+</style>
+<p class="foot">計算問題は、オームの法則・電力・力率・三相の基本式から作りました。工事士の知識の数値(絶縁抵抗・接地抵抗の基準など)は、電気設備技術基準・解釈にもとづく一般的な値です。実際の施工・試験では、最新の法令と公式問題で確かめてください。√2は約1.41、√3は約1.73として計算しています。</p>
+
+</main>
+<script>
+/*DATA-START*/
+// a: 正解, x: 誤答3つ, n: 解説, ea: 耳で聞くときの答えの文, eq: 耳で聞くときの問い(あれば差し替え)
+
+// 計算。選択肢は数値。単位をそろえて出す
+const CALC=[
+// オームの法則
+{q:"電圧100V、抵抗20Ωのとき、電流は何Aでしょうか?",a:"5A",x:["2A","10A","0.2A"],n:"I = V ÷ R = 100 ÷ 20 = 5A。電流は、電圧を抵抗で割って求めます。",ea:"5アンペアです。100ボルトを20オームで割ります。"},
+{q:"電流3A、抵抗10Ωのとき、電圧は何Vでしょうか?",a:"30V",x:["13V","3.3V","300V"],n:"V = I × R = 3 × 10 = 30V。電圧は、電流と抵抗の掛け算です。",ea:"30ボルトです。3アンペア掛ける10オームです。"},
+{q:"電圧100V、電流5Aのとき、抵抗は何Ωでしょうか?",a:"20Ω",x:["500Ω","0.05Ω","25Ω"],n:"R = V ÷ I = 100 ÷ 5 = 20Ω。抵抗は、電圧を電流で割って求めます。",ea:"20オームです。100ボルトを5アンペアで割ります。"},
+{q:"電圧200V、抵抗8Ωのとき、電流は何Aでしょうか?",a:"25A",x:["1600A","0.04A","16A"],n:"I = V ÷ R = 200 ÷ 8 = 25A。",ea:"25アンペアです。200ボルトを8オームで割ります。"},
+{q:"電流4A、抵抗25Ωのとき、電圧は何Vでしょうか?",a:"100V",x:["29V","6.25V","625V"],n:"V = I × R = 4 × 25 = 100V。",ea:"100ボルトです。4アンペア掛ける25オームです。"},
+{q:"電圧12V、抵抗6Ωのとき、電流は何Aでしょうか?",a:"2A",x:["72A","0.5A","18A"],n:"I = V ÷ R = 12 ÷ 6 = 2A。",ea:"2アンペアです。12ボルトを6オームで割ります。"},
+{q:"電圧6V、抵抗2kΩのとき、電流は何mAでしょうか?",a:"3mA",x:["12mA","3A","0.3mA"],n:"2kΩ = 2000Ω。I = 6 ÷ 2000 = 0.003A = 3mA。キロオームはオームに直してから計算します。",ea:"3ミリアンペアです。2キロオームを2000オームに直して、6ボルトを割ります。"},
+{q:"電流250mA、抵抗40Ωのとき、電圧は何Vでしょうか?",a:"10V",x:["100V","0.16V","6.25V"],n:"250mA = 0.25A。V = 0.25 × 40 = 10V。ミリアンペアはアンペアに直してから計算します。",ea:"10ボルトです。250ミリアンペアを0.25アンペアに直して、40オームを掛けます。"},
+// 合成抵抗
+{q:"6Ωと4Ωを直列につないだとき、合成抵抗は何Ωでしょうか?",a:"10Ω",x:["2.4Ω","24Ω","5Ω"],n:"直列は足し算です。6 + 4 = 10Ω。",ea:"10オームです。直列は足し算なので、6足す4です。"},
+{q:"6Ωと3Ωを並列につないだとき、合成抵抗は何Ωでしょうか?",a:"2Ω",x:["9Ω","18Ω","4.5Ω"],n:"並列は、積を和で割ります。(6×3)÷(6+3) = 18÷9 = 2Ω。並列の合成抵抗は、必ずいちばん小さい抵抗より小さくなります。",ea:"2オームです。6掛ける3を、6足す3で割ります。18割る9で2です。"},
+{q:"10Ωを2個、並列につないだとき、合成抵抗は何Ωでしょうか?",a:"5Ω",x:["20Ω","10Ω","2.5Ω"],n:"同じ値を2個並列にすると、半分になります。10 ÷ 2 = 5Ω。",ea:"5オームです。同じ値を2個並列にすると、半分になります。"},
+{q:"20Ωを4個、並列につないだとき、合成抵抗は何Ωでしょうか?",a:"5Ω",x:["80Ω","20Ω","4Ω"],n:"同じ値をn個並列にすると、1個の値をnで割ります。20 ÷ 4 = 5Ω。",ea:"5オームです。同じ値を4個並列にすると、20割る4で5です。"},
+{q:"12Ωと6Ωを並列にした合成抵抗は、何Ωでしょうか?",a:"4Ω",x:["18Ω","9Ω","72Ω"],n:"(12×6)÷(12+6) = 72÷18 = 4Ω。",ea:"4オームです。12掛ける6の72を、12足す6の18で割ります。"},
+{q:"30Ωと20Ωの直列に100Vをかけたとき、流れる電流は何Aでしょうか?",a:"2A",x:["5A","0.5A","3.3A"],n:"合成抵抗 = 30 + 50... まず 30 + 20 = 50Ω。I = 100 ÷ 50 = 2A。",ea:"2アンペアです。30足す20で50オーム、100ボルトを50で割ります。"},
+// 電力
+{q:"100V、8Aの電気製品の電力は、何Wでしょうか?",a:"800W",x:["108W","12.5W","80W"],n:"P = V × I = 100 × 8 = 800W。電力は、電圧と電流の掛け算です。",ea:"800ワットです。100ボルト掛ける8アンペアです。"},
+{q:"100V、15Aのとき、電力は何Wでしょうか?",a:"1500W",x:["115W","6.7W","150W"],n:"P = V × I = 100 × 15 = 1500W。1500W = 1.5kW です。",ea:"1500ワットです。100ボルト掛ける15アンペアで、1.5キロワットです。"},
+{q:"電流5A、抵抗20Ωのとき、電力は何Wでしょうか?",a:"500W",x:["100W","25W","4W"],n:"P = I²R = 5² × 20 = 25 × 20 = 500W。電流を2乗して、抵抗を掛けます。",ea:"500ワットです。5アンペアを2乗した25に、20オームを掛けます。"},
+{q:"電流4A、抵抗25Ωのとき、電力は何Wでしょうか?",a:"400W",x:["100W","29W","625W"],n:"P = I²R = 4² × 25 = 16 × 25 = 400W。",ea:"400ワットです。4アンペアを2乗した16に、25オームを掛けます。"},
+{q:"100Vで500Wの電熱器の抵抗は、何Ωでしょうか?",a:"20Ω",x:["5Ω","50Ω","0.2Ω"],n:"P = V²÷R を変形して、R = V²÷P = (100×100)÷500 = 10000÷500 = 20Ω。",ea:"20オームです。100を2乗した10000を、500ワットで割ります。"},
+{q:"100Vの回路で1500W使うとき、流れる電流は何Aでしょうか?",a:"15A",x:["150A","1.5A","0.067A"],n:"P = V×I を変形して、I = P÷V = 1500 ÷ 100 = 15A。",ea:"15アンペアです。1500ワットを100ボルトで割ります。"},
+// 電力量
+{q:"1000Wのヒーターを3時間使ったときの電力量は、何kWhでしょうか?",a:"3kWh",x:["3000kWh","0.33kWh","1000kWh"],n:"電力量 = 電力 × 時間。1000W = 1kW、1 × 3 = 3kWh。",ea:"3キロワットアワーです。1キロワット掛ける3時間です。"},
+{q:"500Wの電子レンジを2時間使ったときの電力量は、何Whでしょうか?",a:"1000Wh",x:["250Wh","2500Wh","100Wh"],n:"500 × 2 = 1000Wh = 1kWh。",ea:"1000ワットアワーです。500ワット掛ける2時間で、1キロワットアワーです。"},
+{q:"1.5kWのエアコンを1日5時間、30日使ったときの電力量は、何kWhでしょうか?",a:"225kWh",x:["45kWh","150kWh","7.5kWh"],n:"1.5 × 5 × 30 = 225kWh。電気代は、このキロワットアワーに単価を掛けて計算されます。",ea:"225キロワットアワーです。1.5キロワット掛ける5時間、掛ける30日です。"},
+// 力率・交流
+{q:"100V、5A、力率0.8のときの有効電力は、何Wでしょうか?",a:"400W",x:["500W","625W","100W"],n:"有効電力 P = V×I×cosθ = 100 × 5 × 0.8 = 400W。皮相電力500VAのうち、実際に使えるのが400Wです。",ea:"400ワットです。100掛ける5の皮相電力500に、力率0.8を掛けます。"},
+{q:"200V、6A、力率0.75のときの有効電力は、何Wでしょうか?",a:"900W",x:["1200W","1600W","150W"],n:"P = V×I×cosθ = 200 × 6 × 0.75 = 900W。",ea:"900ワットです。200掛ける6の1200に、力率0.75を掛けます。"},
+{q:"皮相電力600VA、有効電力480Wのときの力率は、いくつでしょうか?",a:"0.8",x:["1.25","0.6","0.48"],n:"力率 = 有効電力 ÷ 皮相電力 = 480 ÷ 600 = 0.8。力率は0から1のあいだの値です。",ea:"0.8です。480ワットを600ボルトアンペアで割ります。"},
+{q:"実効値100Vの交流の、最大値はおよそ何Vでしょうか?",a:"141V",x:["71V","200V","100V"],n:"最大値 = 実効値 × √2 = 100 × 1.41 = 141V。コンセントの100Vは実効値です。",ea:"およそ141ボルトです。実効値100に、ルート2のおよそ1.41を掛けます。"},
+{q:"最大値141Vの交流の、実効値はおよそ何Vでしょうか?",a:"100V",x:["200V","71V","141V"],n:"実効値 = 最大値 ÷ √2 = 141 ÷ 1.41 = 100V。",ea:"およそ100ボルトです。最大値141を、ルート2のおよそ1.41で割ります。"},
+// 三相
+{q:"線間電圧200V、線電流10A、力率1の三相有効電力は、およそ何Wでしょうか?",a:"3460W",x:["2000W","6000W","1150W"],n:"三相電力 P = √3×V×I×cosθ = 1.73 × 200 × 10 × 1 = 3460W。約3.46kWです。",ea:"およそ3460ワットです。ルート3のおよそ1.73に、200掛ける10を掛けます。"},
+{q:"三相電力の公式で、V×I×cosθ の前につく係数は、いくつでしょうか?",a:"√3",x:["√2","3","2"],n:"三相電力は P = √3×V×I×cosθ。√3は約1.73です。単相のときにはつきません。",ea:"ルート3です。三相の電力には、ルート3の約1.73がつきます。"},
+{q:"スター結線で相電圧が100Vのとき、線間電圧はおよそ何Vでしょうか?",a:"173V",x:["100V","141V","300V"],n:"スター結線は、線間電圧 = 相電圧 × √3 = 100 × 1.73 = 173V。電流は線と相で同じです。",ea:"およそ173ボルトです。スター結線は、相電圧にルート3を掛けます。"},
+{q:"デルタ結線で相電流が10Aのとき、線電流はおよそ何Aでしょうか?",a:"17.3A",x:["10A","14.1A","30A"],n:"デルタ結線は、線電流 = 相電流 × √3 = 10 × 1.73 = 17.3A。電圧は線と相で同じです。",ea:"およそ17.3アンペアです。デルタ結線は、相電流にルート3を掛けます。"},
+// 分圧・分流
+{q:"30Ωと20Ωの直列に100Vをかけたとき、20Ωの両端の電圧は何Vでしょうか?",a:"40V",x:["60V","50V","100V"],n:"直列は電流共通。I = 100÷50 = 2A。20Ωの電圧 = 2×20 = 40V。電圧は抵抗の比で分かれます。",ea:"40ボルトです。電流2アンペアに、20オームを掛けます。"},
+{q:"40Ωと60Ωの直列に200Vをかけたとき、60Ωの両端の電圧は何Vでしょうか?",a:"120V",x:["80V","100V","200V"],n:"I = 200÷100 = 2A。60Ωの電圧 = 2×60 = 120V。",ea:"120ボルトです。電流2アンペアに、60オームを掛けます。"},
+{q:"10Ωと10Ωの並列に、全体で6Aの電流が流れています。片方の抵抗に流れる電流は何Aでしょうか?",a:"3A",x:["6A","1.5A","12A"],n:"同じ値の並列は、電流が半分ずつに分かれます。6÷2 = 3A。",ea:"3アンペアです。同じ値の並列は、電流が半分ずつに分かれます。"},
+// 電力の応用
+{q:"600Wの機器を100Vで2台並列につないだとき、合計の電流は何Aでしょうか?",a:"12A",x:["6A","3A","24A"],n:"1台 = 600÷100 = 6A。2台で 6×2 = 12A。",ea:"12アンペアです。1台6アンペアが2台です。"},
+{q:"10A流して200W消費する抵抗の、抵抗値は何Ωでしょうか?",a:"2Ω",x:["20Ω","0.5Ω","5Ω"],n:"P = I²R を変形して、R = P÷I² = 200÷100 = 2Ω。",ea:"2オームです。200ワットを、10アンペアの2乗の100で割ります。"},
+{q:"200V、力率0.8の負荷が1600Wを消費しているとき、流れる電流は何Aでしょうか?",a:"10A",x:["8A","12.8A","6.4A"],n:"P = V×I×cosθ を変形。I = P÷(V×cosθ) = 1600÷(200×0.8) = 1600÷160 = 10A。",ea:"10アンペアです。1600ワットを、200掛ける0.8の160で割ります。"},
+// 三相の応用
+{q:"線間電圧400V、線電流10A、力率0.8の三相有効電力は、およそ何kWでしょうか?",a:"5.5kW",x:["3.2kW","8kW","11kW"],n:"P = √3×V×I×cosθ = 1.73×400×10×0.8 = 5536W、約5.5kW。",ea:"およそ5.5キロワットです。ルート3に、400掛ける10掛ける0.8を掛けます。"},
+{q:"スター結線で線間電圧200Vのとき、相電圧はおよそ何Vでしょうか?",a:"115V",x:["200V","346V","141V"],n:"スター結線は、相電圧 = 線間電圧 ÷ √3 = 200÷1.73 = 115V。",ea:"およそ115ボルトです。線間電圧200を、ルート3で割ります。"},
+// 絶縁・漏れ電流
+{q:"抵抗率が一定なら、電線の長さが2倍になると抵抗はどうなるでしょうか?",a:"2倍になる",x:["半分になる","変わらない","4倍になる"],n:"抵抗は長さに比例します。長いほど流れにくくなります。断面積に反比例します。",ea:"2倍になります。抵抗は、電線の長さに比例します。"},
+{q:"電線の断面積が2倍になると、抵抗はどうなるでしょうか?",a:"半分になる",x:["2倍になる","変わらない","4倍になる"],n:"抵抗は断面積に反比例します。太いほど流れやすくなります。",ea:"半分になります。抵抗は、断面積に反比例します。太いほど流れやすくなります。"}
+];
+
+// 用語。説明から用語を当てる。g:選択肢を同じ仲間から作る
+const TERMS=[
+{g:"basic",t:"電圧",e:"Voltage",d:"電気を押し出す力のことです。単位はボルト。水の流れでいえば水圧にあたります"},
+{g:"basic",t:"電流",e:"Current",d:"流れる電気の量のことです。単位はアンペア。水の流れでいえば水の量にあたります"},
+{g:"basic",t:"抵抗",e:"Resistance",d:"電気の流れにくさのことです。単位はオーム。大きいほど電流が流れにくくなります"},
+{g:"basic",t:"電力",e:"Power",d:"電気が1秒間にする仕事の量です。単位はワット。電圧と電流の掛け算で表します"},
+{g:"basic",t:"電力量",e:"Energy",d:"使った電気の総量です。単位はワットアワー。電力に時間を掛けて求め、電気代の計算に使います"},
+{g:"ac",t:"周波数",e:"Frequency",d:"交流で、1秒間に電流の向きが入れ替わる回数です。単位はヘルツ。東日本は50、西日本は60です"},
+{g:"ac",t:"実効値",e:"RMS value",d:"大きさが変わる交流を、直流に置きかえたときの実質的な値です。コンセントの100Vもこれです"},
+{g:"ac",t:"最大値",e:"Peak value",d:"交流の波の、いちばん高いところの値です。実効値のルート2倍になります"},
+{g:"ac",t:"力率",e:"Power factor",d:"見かけの電力のうち、実際に仕事をする電力の割合です。0から1の値で表します"},
+{g:"power",t:"皮相電力",e:"Apparent power",d:"電圧と電流を単純に掛けた、見かけの電力です。単位はボルトアンペアです"},
+{g:"power",t:"有効電力",e:"Active power",d:"実際に仕事をする電力です。単位はワット。皮相電力に力率を掛けて求めます"},
+{g:"power",t:"無効電力",e:"Reactive power",d:"コイルやコンデンサと電源の間を行き来するだけで、仕事をしない電力です。単位はバールです"},
+{g:"ac",t:"インピーダンス",e:"Impedance",d:"交流回路での、電流の流れにくさの全体です。抵抗とリアクタンスを合わせたものです"},
+{g:"three",t:"スター結線",e:"Star connection",d:"三相で、3つのコイルの端を1点に集めるつなぎ方です。Y結線とも呼びます"},
+{g:"three",t:"デルタ結線",e:"Delta connection",d:"三相で、3つのコイルを三角形の輪のようにつなぐ方法です。Δ結線とも呼びます"},
+{g:"three",t:"線間電圧",e:"Line voltage",d:"三相で、電線と電線の間で測る電圧です。スター結線では、相電圧のルート3倍になります"},
+{g:"three",t:"相電圧",e:"Phase voltage",d:"三相で、コイル1個にかかる電圧です。スター結線では、線間電圧をルート3で割った値になります"},
+{g:"power",t:"進相コンデンサ",e:"Capacitor for power factor",d:"コイルによる電流の遅れを打ち消して、力率を1に近づけるために入れる部品です"}
+];
+
+// 公式。式の形や記号の意味を4択で
+const FORMS=[
+{q:"オームの法則で、電圧Vを求める式はどれでしょうか?",a:"V = I × R",x:["V = I ÷ R","V = R ÷ I","V = I + R"],n:"電圧は、電流と抵抗の掛け算です。これを変形して I=V÷R、R=V÷I が出ます。",ea:"ブイ イコール アイ 掛ける アールです。電圧は、電流と抵抗の掛け算です。"},
+{q:"電力Pを、電圧と電流から求める式はどれでしょうか?",a:"P = V × I",x:["P = V ÷ I","P = V + I","P = V − I"],n:"電力は、電圧と電流の掛け算です。これが基本形です。",ea:"ピー イコール ブイ 掛ける アイです。電力は、電圧と電流の掛け算です。"},
+{q:"電流と抵抗から電力を求める式は、どれでしょうか?",a:"P = I² × R",x:["P = I × R","P = I ÷ R","P = I² ÷ R"],n:"電流を2乗して、抵抗を掛けます。オームの法則を電力の式に代入すると出ます。",ea:"ピー イコール アイ2乗 掛ける アールです。電流を2乗して、抵抗を掛けます。"},
+{q:"電圧と抵抗から電力を求める式は、どれでしょうか?",a:"P = V² ÷ R",x:["P = V² × R","P = V ÷ R","P = V × R"],n:"電圧を2乗して、抵抗で割ります。",ea:"ピー イコール ブイ2乗 割る アールです。電圧を2乗して、抵抗で割ります。"},
+{q:"交流の有効電力を表す式は、どれでしょうか?",a:"P = V × I × cosθ",x:["P = V × I","P = V × I × √3","P = V ÷ I × cosθ"],n:"有効電力は、皮相電力(V×I)に力率(cosθ)を掛けたものです。cosθが力率です。",ea:"ピー イコール ブイ 掛ける アイ 掛ける コサインシータです。コサインシータが力率です。"},
+{q:"三相の有効電力を表す式は、どれでしょうか?",a:"P = √3 × V × I × cosθ",x:["P = V × I × cosθ","P = 3 × V × I × cosθ","P = √2 × V × I × cosθ"],n:"三相は、単相の式の前にルート3がつきます。VとIは線間電圧と線電流です。",ea:"ピー イコール ルート3 掛ける ブイ 掛ける アイ 掛ける コサインシータです。三相はルート3がつきます。"},
+{q:"直列につないだ抵抗の、合成抵抗の求め方はどれでしょうか?",a:"全部を足す",x:["積を和で割る","いちばん小さい値になる","全部を掛ける"],n:"直列は、抵抗をそのまま足します。電流はどこでも同じで、電圧が抵抗の比で分かれます。",ea:"全部を足します。直列では、電流はどこでも同じです。"},
+{q:"抵抗2個を並列にしたときの、合成抵抗の求め方はどれでしょうか?",a:"積を和で割る",x:["全部を足す","差をとる","大きいほうの値になる"],n:"2個の並列は、積(掛け算)を和(足し算)で割ります。合成抵抗は、いちばん小さい抵抗より小さくなります。",ea:"積を和で割ります。掛け算を足し算で割ります。"},
+{q:"最大値を、実効値から求める式はどれでしょうか?",a:"最大値 = 実効値 × √2",x:["最大値 = 実効値 × √3","最大値 = 実効値 ÷ √2","最大値 = 実効値 × 2"],n:"交流の最大値は、実効値のルート2倍です。ルート2は約1.41です。",ea:"最大値 イコール 実効値 掛ける ルート2です。ルート2は約1.41です。"},
+{q:"力率cosθを求める式は、どれでしょうか?",a:"有効電力 ÷ 皮相電力",x:["皮相電力 ÷ 有効電力","有効電力 × 皮相電力","有効電力 + 皮相電力"],n:"力率は、有効電力を皮相電力で割った割合です。0から1の値になります。",ea:"有効電力 割る 皮相電力です。実際に使える電力の割合です。"}
+];
+
+// 第二種電気工事士の知識。基準値など
+const EXAM=[
+{q:"対地電圧150V以下の低圧回路で、求められる絶縁抵抗は何MΩ以上でしょうか?",a:"0.1MΩ以上",x:["0.2MΩ以上","0.4MΩ以上","1MΩ以上"],n:"電気設備技術基準では、対地電圧150V以下で0.1MΩ以上と定められています。",ea:"0.1メガオーム以上です。対地電圧150ボルト以下の場合です。"},
+{q:"300Vを超える低圧回路で、求められる絶縁抵抗は何MΩ以上でしょうか?",a:"0.4MΩ以上",x:["0.1MΩ以上","0.2MΩ以上","0.6MΩ以上"],n:"絶縁抵抗の基準は、対地電圧150V以下が0.1、150超から300V以下が0.2、300V超が0.4MΩ以上です。",ea:"0.4メガオーム以上です。絶縁抵抗の基準は、電圧が高いほど大きくなります。"},
+{q:"300V以下の機器に施すD種接地工事で、接地抵抗は何Ω以下でしょうか?",a:"100Ω以下",x:["10Ω以下","500Ω以下","0.1Ω以下"],n:"D種接地は、原則100Ω以下です。漏電遮断器(0.5秒以内動作)があれば500Ω以下まで緩和されます。",ea:"100オーム以下です。漏電遮断器があれば、500オーム以下まで緩められます。"},
+{q:"漏電遮断器(ELB)の、主なはたらきはどれでしょうか?",a:"漏れた電流を検知して回路を切る",x:["電圧を一定に保つ","電流を増やす","力率を改善する"],n:"漏電遮断器は、感電や火災を防ぐため、漏れ電流を検知して回路を遮断します。",eq:"漏電遮断器の、主なはたらきは何でしょうか?",ea:"漏れた電流を検知して、回路を切ることです。感電や火災を防ぎます。"},
+{q:"配線用遮断器(ブレーカー)の、主なはたらきはどれでしょうか?",a:"過電流が流れたとき回路を切る",x:["漏れ電流を検知する","電圧を上げる","力率を直す"],n:"配線用遮断器は、短絡や過負荷で大きな電流が流れたときに、回路を遮断します。",eq:"配線用遮断器の、主なはたらきは何でしょうか?",ea:"過電流が流れたときに、回路を切ることです。短絡や過負荷から守ります。"},
+{q:"3路スイッチを使うと、何ができるでしょうか?",a:"1つの照明を2か所から入り切りできる",x:["明るさを調節できる","3つの照明を同時に切る","自動で点灯する"],n:"階段の上と下のように、2か所から同じ照明を操作したいときに使います。3か所にするには4路スイッチを足します。",eq:"3路スイッチを使うと、何ができるでしょうか?",ea:"1つの照明を、2か所から入り切りできます。階段などで使います。"},
+{q:"単相3線式で、中性線に流れる電流が小さくなるのは、どんなときでしょうか?",a:"両側の負荷が釣り合っているとき",x:["片側だけ使っているとき","電圧が高いとき","中性線が切れたとき"],n:"単相3線式は、2つの電圧線の負荷が等しいと中性線の電流が打ち消し合います。中性線が切れると電圧の偏りで機器が壊れることがあります。",eq:"単相3線式で、中性線の電流が小さくなるのは、どんなときでしょうか?",ea:"両側の負荷が釣り合っているときです。負荷が等しいと、中性線の電流が打ち消し合います。"},
+{q:"電線の許容電流は、電線が太くなるとどうなるでしょうか?",a:"大きくなる",x:["小さくなる","変わらない","ゼロになる"],n:"太い電線ほど、たくさんの電流を流せます。許容電流を超えると、電線が過熱します。",eq:"電線の許容電流は、電線が太くなるとどうなるでしょうか?",ea:"大きくなります。太い電線ほど、たくさんの電流を流せます。"},
+{q:"接地(アース)の、主な目的はどれでしょうか?",a:"漏電したとき感電を防ぐ",x:["電圧を上げる","電気代を下げる","電流を増やす"],n:"機器が漏電したとき、電気を大地に逃がして、人が触れたときの感電を防ぎます。",eq:"接地(アース)の、主な目的は何でしょうか?",ea:"漏電したときに、感電を防ぐことです。電気を大地に逃がします。"},
+{q:"進相コンデンサを電動機に入れると、何が良くなるでしょうか?",a:"力率",x:["電圧","周波数","絶縁抵抗"],n:"モーター(コイル)の電流の遅れを、コンデンサが打ち消して、力率を1に近づけます。",eq:"進相コンデンサを電動機に入れると、何が良くなるでしょうか?",ea:"力率です。モーターによる電流の遅れを打ち消します。"}
+];
+
+// 法規・検査・接地。基準値や決まり。第二種電気工事士の範囲
+const LAW=[
+{q:"一般用電気工作物の竣工時の検査で、ふつう行わないものはどれでしょうか?",a:"絶縁耐力試験",x:["絶縁抵抗の測定","接地抵抗の測定","導通試験"],n:"竣工検査は、目視点検、絶縁抵抗測定、接地抵抗測定、導通試験が基本です。絶縁耐力試験は、高圧設備などで行う試験です。",eq:"一般用電気工作物の竣工検査で、ふつう行わない試験はどれでしょうか?",ea:"絶縁耐力試験です。竣工検査は、絶縁抵抗、接地抵抗、導通の確認が基本です。"},
+{q:"絶縁抵抗を測る計器は、どれでしょうか?",a:"絶縁抵抗計(メガー)",x:["接地抵抗計","回路計(テスター)","クランプメータ"],n:"絶縁抵抗計はメガーとも呼ばれ、直流の高い電圧をかけて絶縁の良し悪しを測ります。",eq:"絶縁抵抗を測る計器は、何でしょうか?",ea:"絶縁抵抗計です。メガーとも呼びます。"},
+{q:"接地抵抗を測る計器は、どれでしょうか?",a:"接地抵抗計(アーステスタ)",x:["絶縁抵抗計","検電器","照度計"],n:"接地抵抗計は、補助接地棒を2本打って、接地極の抵抗を測ります。",eq:"接地抵抗を測る計器は、何でしょうか?",ea:"接地抵抗計です。アーステスタとも呼びます。"},
+{q:"電線に電流を流したまま、電流の大きさを測れる計器はどれでしょうか?",a:"クランプメータ",x:["絶縁抵抗計","接地抵抗計","検相器"],n:"クランプメータは、電線を挟むだけで電流を測れます。回路を切らずに測れるのが特長です。",eq:"電線を切らずに電流を測れる計器は、何でしょうか?",ea:"クランプメータです。電線を挟むだけで測れます。"},
+{q:"電気が来ているかどうかを調べる計器は、どれでしょうか?",a:"検電器",x:["検相器","照度計","回路計"],n:"検電器は、充電の有無を確かめる道具です。作業の前に、電気が切れているかを確かめるのに使います。",eq:"電気が来ているかどうかを調べる計器は、何でしょうか?",ea:"検電器です。充電の有無を確かめます。"},
+{q:"三相の電源で、相の順番を調べる計器はどれでしょうか?",a:"検相器",x:["検電器","絶縁抵抗計","照度計"],n:"検相器は、三相のR・S・Tの順番を確かめます。モーターの回る向きに関わります。",eq:"三相の相の順番を調べる計器は、何でしょうか?",ea:"検相器です。三相の順番を確かめます。"},
+{q:"低圧屋内配線の絶縁抵抗を測るとき、回路の電気はどうするでしょうか?",a:"切ってから測る",x:["入れたまま測る","半分だけ入れる","関係ない"],n:"絶縁抵抗計は電圧をかけて測るので、必ず電源を切ってから測ります。測定後は電荷を放電します。",eq:"絶縁抵抗を測るとき、回路の電気はどうするでしょうか?",ea:"切ってから測ります。絶縁抵抗計は電圧をかけるからです。"},
+{q:"使用中の低圧電路で、絶縁抵抗の測定が難しいとき、漏えい電流は何mA以下ならよいでしょうか?",a:"1mA以下",x:["0.1mA以下","10mA以下","100mA以下"],n:"電気を使いながら調べる場合、漏えい電流が1mA以下であれば、絶縁は良好とみなされます。",eq:"使用中の低圧電路で、漏えい電流は何mA以下ならよいでしょうか?",ea:"1ミリアンペア以下です。電気を使いながら調べる場合の目安です。"},
+{q:"引込口などに近い低圧幹線で、接地工事の種類はどれになるでしょうか?",a:"使う場所の電圧で決まる",x:["必ずA種","必ずB種","接地は不要"],n:"接地工事はA・B・C・D種に分かれ、電圧や用途で決まります。一般住宅の多くはD種です。",eq:"接地工事の種類は、何で決まるでしょうか?",ea:"使う場所の電圧や用途で決まります。一般住宅の多くはD種です。"},
+{q:"300Vを超える低圧機器の金属製外箱には、何種の接地工事を施すでしょうか?",a:"C種接地工事",x:["A種接地工事","B種接地工事","D種接地工事"],n:"300V超の低圧はC種(10Ω以下)、300V以下はD種(100Ω以下)が原則です。",eq:"300Vを超える低圧機器の外箱には、何種の接地工事を施すでしょうか?",ea:"C種接地工事です。300ボルト以下はD種です。"},
+{q:"C種接地工事の接地抵抗は、原則何Ω以下でしょうか?",a:"10Ω以下",x:["100Ω以下","500Ω以下","1Ω以下"],n:"C種は原則10Ω以下です。漏電遮断器があれば500Ω以下まで緩和されます。",ea:"10オーム以下です。C種接地は、D種より厳しい値です。"},
+{q:"電気工事士法で、第二種電気工事士が作業できるのは、どの範囲でしょうか?",a:"一般用電気工作物",x:["高圧の自家用電気工作物","すべての電気工作物","発電所の設備"],n:"第二種は、一般住宅や小規模店舗などの一般用電気工作物の工事ができます。高圧を含む自家用は第一種の範囲です。",eq:"第二種電気工事士が作業できるのは、どの範囲でしょうか?",ea:"一般用電気工作物です。一般住宅や小規模店舗などです。"},
+{q:"電気工事をするとき、電気工事士でなくてもできる作業(軽微な工事)はどれでしょうか?",a:"差込みプラグの交換",x:["電線相互の接続","配線器具の取り付け","電線管への電線の挿入"],n:"差込み接続器やソケットの交換など、軽微な工事は資格がなくてもできます。電線の接続や固定配線の工事には、資格が必要です。",eq:"電気工事士でなくてもできる軽微な作業は、どれでしょうか?",ea:"差込みプラグの交換です。電線の接続などには、資格が必要です。"},
+{q:"低圧屋内配線で、電線を接続したあと、接続部分に施すものはどれでしょうか?",a:"絶縁電線と同等以上の絶縁",x:["塗装","はんだのみで露出","ビニルテープ不要"],n:"接続部は、電線の絶縁物と同じ程度以上に絶縁しなければなりません。電気抵抗を増やさないことも必要です。",eq:"電線を接続したあと、接続部分に施すものは何でしょうか?",ea:"絶縁電線と同等以上の絶縁です。接続部は、元の電線と同じ程度に絶縁します。"},
+{q:"住宅の分電盤で、地絡(漏電)があったとき回路を切るのは、どの機器でしょうか?",a:"漏電遮断器",x:["配線用遮断器","電流計","タイムスイッチ"],n:"漏電遮断器は地絡を、配線用遮断器は過電流(短絡・過負荷)を受け持ちます。役割が違います。",eq:"地絡があったとき回路を切るのは、どの機器でしょうか?",ea:"漏電遮断器です。配線用遮断器は、過電流を受け持ちます。"}
+];
+
+// 単位と記号。量 → 単位 → 記号
+const UNITS=[
+{q:"電圧の単位は、何でしょうか?",a:"ボルト(V)",x:["アンペア(A)","オーム(Ω)","ワット(W)"],n:"電圧の単位はボルト、記号はVです。",ea:"ボルトです。記号はブイです。"},
+{q:"電流の単位は、何でしょうか?",a:"アンペア(A)",x:["ボルト(V)","ワット(W)","ヘルツ(Hz)"],n:"電流の単位はアンペア、記号はAです。",ea:"アンペアです。記号はエーです。"},
+{q:"抵抗の単位は、何でしょうか?",a:"オーム(Ω)",x:["ボルト(V)","ワット(W)","ファラド(F)"],n:"抵抗の単位はオーム、記号はΩ(オメガ)です。",ea:"オームです。記号はオメガです。"},
+{q:"電力の単位は、何でしょうか?",a:"ワット(W)",x:["ワットアワー(Wh)","ボルトアンペア(VA)","バール(var)"],n:"電力の単位はワット、記号はWです。1秒間にする仕事の量を表します。",ea:"ワットです。記号はダブリューです。"},
+{q:"電力量の単位は、何でしょうか?",a:"ワットアワー(Wh)",x:["ワット(W)","ボルト(V)","ヘルツ(Hz)"],n:"電力量の単位はワットアワー。電力に時間を掛けたもので、電気代の計算に使います。",ea:"ワットアワーです。電力に時間を掛けたものです。"},
+{q:"周波数の単位は、何でしょうか?",a:"ヘルツ(Hz)",x:["ワット(W)","アンペア(A)","オーム(Ω)"],n:"周波数の単位はヘルツ。1秒間に波が繰り返す回数を表します。",ea:"ヘルツです。1秒間に波が繰り返す回数です。"},
+{q:"皮相電力の単位は、何でしょうか?",a:"ボルトアンペア(VA)",x:["ワット(W)","バール(var)","ワットアワー(Wh)"],n:"皮相電力(見かけの電力)の単位はボルトアンペア、VAです。",ea:"ボルトアンペアです。見かけの電力の単位です。"},
+{q:"無効電力の単位は、何でしょうか?",a:"バール(var)",x:["ワット(W)","ボルトアンペア(VA)","ワットアワー(Wh)"],n:"無効電力の単位はバール、varです。仕事をしない電力を表します。",ea:"バールです。仕事をしない電力の単位です。"},
+{q:"静電容量(コンデンサの容量)の単位は、何でしょうか?",a:"ファラド(F)",x:["ヘンリー(H)","オーム(Ω)","ヘルツ(Hz)"],n:"静電容量の単位はファラド、記号はFです。実際にはマイクロファラド(μF)がよく使われます。",ea:"ファラドです。実際には、マイクロファラドがよく使われます。"},
+{q:"1キロワットは、何ワットでしょうか?",a:"1000W",x:["100W","10000W","10W"],n:"キロは1000倍を表します。1kW = 1000W です。",ea:"1000ワットです。キロは1000倍を表します。"}
+];
+
+// 読み上げで読み間違えやすい語を、かなに直す
+const READ=[
+["√3","ルート3"],["√2","ルート2"],["cosθ","コサインシータ"],["θ","シータ"],
+["Ω","オーム"],["kΩ","キロオーム"],["MΩ","メガオーム"],
+["kWh","キロワットアワー"],["Wh","ワットアワー"],["kW","キロワット"],["VA","ボルトアンペア"],["var","バール"],["Hz","ヘルツ"],["μF","マイクロファラド"],
+["mA","ミリアンペア"],["kV","キロボルト"],
+["電圧V","でんあつ"],["電流I","でんりゅう"],["抵抗R","ていこう"],["電力P","でんりょく"],
+["I²","アイじじょう"],["V²","ブイじじょう"],["×","掛ける"],["÷","割る"],["=","イコール"],["−","引く"],["+","足す"],
+["V","ボルト"],["A","アンペア"],["W","ワット"],["F","ファラド"],["H","ヘンリー"],
+["3路","さんろ"],["4路","よんろ"],["単相3線式","たんそうさんせんしき"],["中性線","ちゅうせいせん"],["対地電圧","たいちでんあつ"],["漏電","ろうでん"],["漏えい電流","ろうえいでんりゅう"],["地絡","ちらく"],["絶縁耐力","ぜつえんたいりょく"],["絶縁抵抗","ぜつえんていこう"],["絶縁","ぜつえん"],["竣工","しゅんこう"],["導通","どうつう"],["検電器","けんでんき"],["検相器","けんそうき"],["引込口","ひきこみぐち"],["低圧幹線","ていあつかんせん"],["屋内配線","おくないはいせん"],["金属製外箱","きんぞくせいそとばこ"],["自家用","じかよう"],["一般用電気工作物","いっぱんようでんきこうさくぶつ"],["電気工作物","でんきこうさくぶつ"],["電気工事士","でんきこうじし"],["接続器","せつぞくき"],["配線器具","はいせんきぐ"],["電線管","でんせんかん"],["分電盤","ぶんでんばん"],["遮断器","しゃだんき"],["過電流","かでんりゅう"],["短絡","たんらく"],["接地","せっち"],["許容電流","きょようでんりゅう"],["進相","しんそう"],["力率","りきりつ"],["皮相","ひそう"],["有効電力","ゆうこうでんりょく"],["無効電力","むこうでんりょく"],["静電容量","せいでんようりょう"],["電動機","でんどうき"],["相電圧","そうでんあつ"],["相電流","そうでんりゅう"],["線間電圧","せんかんでんあつ"],["線電流","せんでんりゅう"],["断面積","だんめんせき"],["抵抗率","ていこうりつ"],["何Ω","なんオーム"],["何V","なんボルト"],["何A","なんアンペア"],["何W","なんワット"],["何mA","なんミリアンペア"],["1秒間","いちびょうかん"],["2乗","じじょう"],["2倍","にばい"],["4倍","よんばい"],["2本","にほん"],["2台","にだい"],["2個","にこ"],["4個","よんこ"],["2か所","にかしょ"],["3か所","さんかしょ"],["1つ","ひとつ"],["3つ","みっつ"],["東日本","ひがしにほん"],["西日本","にしにほん"]];
+function sayify(s){
+  s=s.replace(/\(.*?\)/g,"").replace(/[「」]/g,"").replace(/〜/g,"から").replace(/[?？]/g,"？").replace(/\s+/g,"");
+  READ.forEach(function(p){s=s.split(p[0]).join(p[1])});
+  return s.replace(/。+/g,"。").replace(/。？/g,"？");
+}
+function pad(n){return String(n).padStart(2,"0")}
+function buildAll(){
+  const out=[];
+  function addFact(f,i,c,pre,kind){const ea=f.ea||(f.a+"。"+f.n);out.push({id:pre+pad(i+1),c:c,kind:kind,prompt:f.q,body:"",a:f.a,
+    pool:f.x,n:f.n,eprompt:f.eq||f.q,ea:ea,sq:sayify(f.eq||f.q),qlang:"ja",sa:sayify("答えは、"+ea),alang:"ja"})}
+  CALC.forEach(function(f,i){addFact(f,i,"calc","c","計算")});
+  TERMS.forEach(function(t,i){out.push({id:"t"+pad(i+1),c:"term",kind:"用語",prompt:"次の説明は、何のことでしょう?",body:t.d+"。",a:t.t,
+    pool:TERMS.filter(function(o){return o.g===t.g&&o!==t}).map(function(o){return o.t}),
+    n:t.t+"("+t.e+")。"+t.d+"。",ea:t.t+"("+t.e+")",
+    sq:sayify("次の説明は、何のことでしょう。"+t.d+"。"),qlang:"ja",sa:sayify("答えは、"+t.t+"です。"),alang:"ja"})});
+  FORMS.forEach(function(f,i){addFact(f,i,"form","m","公式")});
+  EXAM.forEach(function(f,i){addFact(f,i,"exam","e","工事士の知識")});
+  LAW.forEach(function(f,i){addFact(f,i,"law","l","法規・検査")});
+  UNITS.forEach(function(f,i){addFact(f,i,"unit","u","単位と記号")});
+  return out;
+}
+/*DATA-END*/
+
+const ALL=buildAll();
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+
+/* ---------- 設定(この端末だけに保存) ---------- */
+const SKEY="denki-quiz-set",BKEY="denki-quiz-best",WKEY="denki-quiz-weak";
+let S={mode:"quiz",len:10,read:0,think:8,vp:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
+// 苦手な問題:{問題ID:あと何回正解すれば外れるか}
+function loadWeak(){try{return JSON.parse(localStorage.getItem(WKEY))||{}}catch(e){return {}}}
+function saveWeak(w){try{localStorage.setItem(WKEY,JSON.stringify(w))}catch(e){}}
+function paintWeak(){const w=loadWeak(),n=ALL.filter(q=>w[q.id]).length;$("cat-weak").hidden=!n;$("n-weak").textContent=n+"問"}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+function loadBest(){try{return JSON.parse(localStorage.getItem(BKEY))||{}}catch(e){return {}}}
+function saveBest(b){try{localStorage.setItem(BKEY,JSON.stringify(b))}catch(e){}}
+
+/* ---------- 音(VOICEPEAKの声があればそれを、なければ端末の内蔵音声) ---------- */
+const player=new Audio();let clips=new Map(),curFin=null,ttsFin=null,unlocked=false;
+function silentUrl(){const n=400,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function unlock(){ // 最初のタップで音を出せる状態にする(iPhone向け)
+  if(unlocked)return;unlocked=true;
+  try{player.src=silentUrl();const p=player.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+function stopSound(){
+  try{player.pause()}catch(e){}
+  if(curFin)curFin();
+  try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}
+  if(ttsFin)ttsFin();
+}
+function playBuf(buf){
+  return new Promise(res=>{
+    let done=false,url="";
+    const fin=()=>{if(done)return;done=true;if(curFin===fin)curFin=null;try{URL.revokeObjectURL(url)}catch(e){}res()};
+    try{
+      url=URL.createObjectURL(new Blob([buf],{type:"audio/mp4"}));
+      curFin=fin;player.onended=fin;player.onerror=fin;player.src=url;
+      const p=player.play();if(p&&p.catch)p.catch(fin);
+    }catch(e){fin()}
+  });
+}
+function tts(text,lang){
+  return new Promise(res=>{
+    if(!("speechSynthesis" in window)||!text)return res();
+    let done=false,tm=0;
+    const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(ttsFin===fin)ttsFin=null;res()};
+    try{
+      const u=new SpeechSynthesisUtterance(text);u.lang=lang==="en"?"en-US":"ja-JP";u.rate=lang==="en"?0.9:1;
+      u.onend=fin;u.onerror=fin;ttsFin=fin;tm=setTimeout(fin,4000+text.length*350);
+      speechSynthesis.speak(u);
+    }catch(e){fin()}
+  });
+}
+function speak(id,text,lang){
+  stopSound();
+  if(S.vp&&clips.has(id))return playBuf(clips.get(id));
+  return tts(text,lang);
+}
+function idb(mode,fn){
+  return new Promise((res,rej)=>{
+    try{
+      const o=indexedDB.open("denki-quiz",1);
+      o.onupgradeneeded=()=>o.result.createObjectStore("kv");
+      o.onerror=()=>rej(o.error);
+      o.onsuccess=()=>{try{const tx=o.result.transaction("kv",mode),r=fn(tx.objectStore("kv"));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)}catch(e){rej(e)}};
+    }catch(e){rej(e)}
+  });
+}
+const NEED=ALL.length*2;
+function paintVp(msg){
+  const n=clips.size;
+  $("vpStat").textContent=msg||(n?"VOICEPEAKの声："+n+"個 読み込み済み"+(n<NEED?"(全"+NEED+"個のうち。足りない分は内蔵音声で読みます)":""):"声：端末の内蔵音声");
+  $("vpUse").hidden=!n;$("vpDel").hidden=!n;
+  $("vpUse").setAttribute("aria-pressed",!!(S.vp&&n));
+  $("vpUse").textContent=S.vp&&n?"VOICEPEAKの声を使用中":"VOICEPEAKの声を使う";
+}
+$("vpUse").addEventListener("click",()=>{unlock();S.vp=!S.vp;save();paintVp();if(S.vp){const q=ALL[0];speak(q.id+"a",q.sa,q.alang)}else stopSound()});
+$("vpDel").addEventListener("click",async()=>{stopSound();clips=new Map();S.vp=false;save();try{await idb("readwrite",s=>s.delete("vp"))}catch(e){}paintVp()});
+$("vpFile").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  paintVp("読み込み中…");
+  try{
+    const j=JSON.parse(await f.text());if(!j||j.set!=="denki"||!j.clips)throw new Error("format");
+    const obj={},m=new Map();
+    for(const k of Object.keys(j.clips)){const bin=atob(j.clips[k]),u=new Uint8Array(bin.length);for(let x=0;x<bin.length;x++)u[x]=bin.charCodeAt(x);obj[k]=u.buffer;m.set(k,u.buffer)}
+    if(!m.size)throw new Error("empty");
+    clips=m;S.vp=true;save();
+    let kept=true;try{await idb("readwrite",s=>s.put(obj,"vp"))}catch(e2){kept=false}
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e3){}
+    paintVp(kept?"":"読み込みましたが、端末に保存できませんでした。アプリを閉じると声が消えます。");
+  }catch(err){paintVp("読み込めませんでした。denki_voice.json を選んでください。")}
+  try{e.target.value=""}catch(e4){}
+});
+(async()=>{try{const obj=await idb("readonly",s=>s.get("vp"));if(obj)clips=new Map(Object.entries(obj))}catch(e){}paintVp()})();
+
+/* ---------- 出題 ---------- */
+function draw(cat,n){
+  const wk=loadWeak();
+  const pool=ALL.filter(q=>cat==="all"||(cat==="weak"?wk[q.id]:q.c===cat));
+  if(cat==="weak"){if(!n||n>=pool.length)return shuffle(pool);return pick(pool,n)}
+  if(!n||n>=pool.length)return shuffle(pool);
+  if(cat!=="all")return pick(pool,n);
+  const keys=["calc","term","form","exam","law","unit"],by={};keys.forEach(k=>by[k]=[]);shuffle(pool).forEach(q=>by[q.c].push(q));
+  const out=[];let i=0;
+  while(out.length<n&&keys.some(k=>by[k].length)){const k=keys[i%keys.length];if(by[k].length)out.push(by[k].pop());i++}
+  return shuffle(out);
+}
+let cat="all",set=[],idx=0,score=0,wrong=[],tok=0,paused=false;
+function show(id){["start","quiz","ear","result"].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
+function showBest(){
+  const b=loadBest(),names={all:"ぜんぶ",calc:"計算",term:"用語",form:"公式",exam:"知識",law:"法規",unit:"単位"};
+  const parts=Object.keys(names).filter(k=>b[k]!=null).map(k=>names[k]+" "+b[k]+"%");
+  $("best").textContent=parts.length?"4択の最高正答率  "+parts.join(" / "):"";
+}
+function paintSet(){
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===S.mode));
+  document.querySelectorAll("[data-len]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.len===+S.len));
+  document.querySelectorAll("[data-read]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.read===+S.read));
+  document.querySelectorAll("[data-think]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.think===+S.think));
+  $("row-read").hidden=S.mode!=="quiz";$("row-think").hidden=S.mode!=="ear";
+}
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{S.mode=b.dataset.mode;save();paintSet()}));
+document.querySelectorAll("[data-len]").forEach(b=>b.addEventListener("click",()=>{S.len=+b.dataset.len;save();paintSet()}));
+document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",()=>{S.read=+b.dataset.read;save();paintSet();if(S.read)unlock()}));
+document.querySelectorAll("[data-think]").forEach(b=>b.addEventListener("click",()=>{S.think=+b.dataset.think;save();paintSet()}));
+function begin(){unlock();stopSound();tok++;set=draw(cat,S.len);if(!set.length){goHome();return}idx=0;score=0;wrong=[];if(S.mode==="ear"){show("ear");paused=false;earRun()}else{show("quiz");render()}}
+document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{cat=b.dataset.cat;begin()}));
+function goHome(){tok++;stopSound();showBest();paintWeak();show("start")}
+$("quit1").addEventListener("click",goHome);$("quit2").addEventListener("click",goHome);
+$("again").addEventListener("click",begin);$("home").addEventListener("click",goHome);
+
+/* ---------- 4択 ---------- */
+function render(){
+  const q=set[idx];
+  $("prog").style.width=(idx/set.length*100)+"%";
+  $("pos").textContent=(idx+1)+" / "+set.length+" 問";
+  $("sc").textContent="正解 "+score;
+  $("kind").textContent=q.kind;$("prompt").textContent=q.prompt;$("qbody").textContent=q.body;$("qbody").hidden=!q.body;
+  $("fb").hidden=true;$("next").hidden=true;
+  const box=$("opts");box.textContent="";
+  shuffle([q.a,...pick(q.pool,3)]).forEach((o,i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="opt";b.id="opt"+i;b.textContent=o;
+    b.addEventListener("click",()=>answer(o,b));
+    box.appendChild(b);
+  });
+  if(S.read)speak(q.id+"q",q.sq,q.qlang);
+}
+function answer(o,btn){
+  const q=set[idx],ok=o===q.a;
+  [...$("opts").children].forEach(b=>{b.disabled=true;if(b.textContent===q.a)b.classList.add("ok")});
+  const wk=loadWeak();if(ok){if(wk[q.id]){wk[q.id]--;if(wk[q.id]<=0)delete wk[q.id]}}else wk[q.id]=2;saveWeak(wk);
+  if(ok)score++;else{btn.classList.add("ng");wrong.push({q:q.prompt+(q.body?" "+q.body:""),a:q.a,n:q.n})}
+  $("fb").className="fb "+(ok?"ok":"ng");
+  $("fbh").textContent=ok?"正解":"不正解。正しくは「"+q.a+"」";
+  $("fbt").textContent=q.n;
+  $("fb").hidden=false;
+  $("sc").textContent="正解 "+score;
+  $("next").textContent=idx+1<set.length?"次の問題へ":"結果を見る";
+  $("next").hidden=false;$("next").focus();
+  if(S.read)speak(q.id+"a",q.sa,q.alang);
+}
+$("next").addEventListener("click",()=>{stopSound();idx++;idx<set.length?render():finish()});
+function finish(){
+  const pct=Math.round(score/set.length*100);
+  $("rs").textContent=score+" / "+set.length;
+  $("rp").textContent="正答率 "+pct+"%";
+  $("rmsg").textContent=pct===100?"全問正解です。":pct>=80?"よく定着しています。まちがえた問題だけ見直しましょう。":pct>=50?"半分以上できています。下の見直しを読んでから、もう一度どうぞ。":"まず下の見直しを読んで、同じ分野をもう一度試してください。";
+  const ul=$("rev");ul.textContent="";
+  $("revh").hidden=!wrong.length;
+  wrong.forEach(w=>{const li=document.createElement("li"),b=document.createElement("b"),s=document.createElement("span");b.textContent=w.q;s.textContent="正解: "+w.a+(w.n&&w.n!==w.a?"  "+w.n:"");li.append(b,s);ul.appendChild(li)});
+  const best=loadBest();if(cat!=="weak"&&(best[cat]==null||pct>best[cat])){best[cat]=pct;saveBest(best)}
+  show("result");
+}
+
+/* ---------- 耳で聞く(問い → 考える時間 → 答え を自動でくり返す) ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function earRun(){
+  const my=++tok;stopSound();
+  $("epause").textContent="一時停止";
+  while(idx<set.length){
+    const q=set[idx];
+    $("eprog").style.width=(idx/set.length*100)+"%";
+    $("epos").textContent=(idx+1)+" / "+set.length+" 問";$("ekindr").textContent=S.vp&&clips.size?"VOICEPEAKの声":"内蔵音声";
+    $("ekind").textContent=q.kind;$("eprompt").textContent=q.eprompt||q.prompt;$("ebody").textContent=q.body;$("ebody").hidden=!q.body;
+    $("eans").textContent="";$("estate").textContent="問題を読んでいます";
+    await speak(q.id+"q",q.sq,q.qlang);if(my!==tok)return;
+    for(let s=S.think;s>0;s--){$("estate").textContent="考える時間 あと"+s+"秒";await wait(1000);if(my!==tok)return}
+    $("estate").textContent="答えを読んでいます";$("eans").textContent=q.ea;
+    await speak(q.id+"a",q.sa,q.alang);if(my!==tok)return;
+    $("estate").textContent="";
+    await wait(1200);if(my!==tok)return;
+    idx++;
+  }
+  $("rs").textContent=set.length+"問";$("rp").textContent="聞き終わりました";
+  $("rmsg").textContent="同じ分野をもう一度聞くと、順番が入れ替わります。";
+  $("revh").hidden=true;$("rev").textContent="";
+  show("result");
+}
+$("epause").addEventListener("click",()=>{
+  unlock();
+  if(paused){paused=false;earRun()}
+  else{paused=true;tok++;stopSound();$("estate").textContent="一時停止中";$("epause").textContent="再開する"}
+});
+$("eagain").addEventListener("click",()=>{unlock();paused=false;earRun()});
+$("enext").addEventListener("click",()=>{unlock();paused=false;idx=Math.min(idx+1,set.length);earRun()});
+
+/* ---------- 起動 ---------- */
+$("n-calc").textContent=ALL.filter(q=>q.c==="calc").length+"問";
+$("n-term").textContent=ALL.filter(q=>q.c==="term").length+"問";
+$("n-form").textContent=ALL.filter(q=>q.c==="form").length+"問";
+$("n-exam").textContent=ALL.filter(q=>q.c==="exam").length+"問";
+$("n-law").textContent=ALL.filter(q=>q.c==="law").length+"問";
+$("n-unit").textContent=ALL.filter(q=>q.c==="unit").length+"問";
+$("n-all").textContent=ALL.length+"問";
+paintWeak();
+paintSet();showBest();
+// 通信なしでも開けるよう、この端末にアプリを保存する(公開先で開いたときだけ働く)
+try{
+  if("serviceWorker" in navigator&&/github\.io$/.test(location.hostname)){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+    navigator.serviceWorker.ready.then(()=>{$("offStat").textContent="このアプリは端末に保存済みです。通信なしでも開けます。"}).catch(()=>{});
+  }
+}catch(e){}
+</script>
+</body>
+</html>
