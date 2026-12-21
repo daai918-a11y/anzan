@@ -173,7 +173,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 10</p>
+  <p class="note">版 11</p>
 </section>
 
 <section id="quiz" hidden>
@@ -606,6 +606,7 @@ function doCmd(c){
 let vinLast = '';
 const vinCheck = () => { const v = $('vin').value; if (v === vinLast) return; vinLast = v; if (v.length < consumed) consumed = 0; heard(v.slice(consumed)); };
 for (const ev of ['input', 'change', 'keyup', 'compositionend']) $('vin').addEventListener(ev, vinCheck);
+$('vin').addEventListener('focus', () => { if (inFrame) setTimeout(() => { try { $('vin').scrollIntoView({block: 'center'}); } catch (e) {} }, 300); });
 setInterval(() => { if (listening && !waiting && !$('quiz').hidden) vinCheck(); }, 300);
 function heard(tail){
   if (waiting || !listening) return;
@@ -616,7 +617,9 @@ function heard(tail){
   if (r.n != null) { clearTimeout(vTimer); typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, 1100); }
   else if (!typed) paintAns();
 }
-function paintMic(){ $('micStat').textContent = recOn ? 'マイク：聞いています。数字を言ってください。' : micMsg; }
+let micErr = '';
+const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+function paintMic(){ $('micStat').textContent = recOn ? 'マイク：聞いています。数字を言ってください。' : micMsg + (micErr && micMsg ? `（理由：${micErr}）` : ''); }
 function recStart(){
   if (!SR || recOn) return;
   const fail = 'マイクを自動で開けませんでした。解答欄をタップして、キーボードのマイクで答えてください。';
@@ -624,7 +627,8 @@ function recStart(){
     rec = new SR(); rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = true;
     const born = Date.now();
     rec.onresult = e => { let s = ''; for (let k = 0; k < e.results.length; k++) s += e.results[k][0].transcript + ' '; recText = s; heard(recText.startsWith(recBaseText) ? recText.slice(recBaseText.length) : recText); };
-    rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { recWant = false; micMsg = fail; } };
+    rec.onerror = ev => {
+      micErr = ev.error || ''; if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { recWant = false; micMsg = fail; } };
     rec.onend = () => {
       recOn = false; recText = ''; recBaseText = '';
       recQuick = (Date.now() - born < 1500) ? recQuick + 1 : 0;
