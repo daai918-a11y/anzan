@@ -94,6 +94,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 .vbox{margin-top:14px}
 .vbox .ghost{margin-top:10px}
 #vin{color:transparent;caret-color:var(--ink)}
+#micStat.tap{color:var(--acc);text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -576,9 +577,8 @@ function setupVoiceRun(){
   paintMic();
 }
 function micPause(){
-  recHold = true;
-  try { if (rec && recOn) rec.abort(); } catch (e) {}
-  recOn = false; recText = ''; recBaseText = '';
+  recHold = true; recKill();
+  recText = ''; recBaseText = '';
   try { $('vin').blur(); } catch (e) {}
   $('vin').value = ''; consumed = 0;
   micMsg = '読み上げ中（マイクは閉じています）'; paintMic();
@@ -619,28 +619,65 @@ function heard(tail){
 }
 let micErr = '';
 const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
-function paintMic(){ $('micStat').textContent = recOn ? 'マイク：聞いています。数字を言ってください。' : micMsg + (micErr && micMsg ? `（理由：${micErr}）` : ''); }
-function recStart(){
-  if (!SR || recOn) return;
+function paintMic(){
+  const st = $('micStat');
+  st.classList.toggle('tap', !!(runSettings && runSettings.voiceAns && SR && !recOn && !recHold && !$('quiz').hidden));
+  st.textContent = recOn ? (recLive ? 'マイク：聞いています。数字を言ってください。' : 'マイク：準備中です…') : micMsg + (micErr && micMsg ? `（理由：${micErr}）` : '');
+}
+/* 版12: 認識器を1つずつ確実に入れ替える。古い認識器のイベントは無視し、止まりきってから次を開く。
+   開いても音が届かないときは自動で開き直し、それでもだめならタップで再開できるようにする。 */
+let recGen = 0, recDying = null, recLive = false, recDog = null, recDogFail = 0;
+function recKill(){
+  recGen++; clearTimeout(recDog);
+  const r = rec; rec = null;
+  if (r && recOn) { recDying = r; try { r.abort(); } catch (e) {} setTimeout(() => { if (recDying === r) recDying = null; }, 1200); }
+  recOn = false; recLive = false;
+}
+function recStart(tries){
+  if (!SR || recOn || recHold || !recWant) { paintMic(); return; }
+  tries = tries || 0;
+  if (recDying && tries < 12) { setTimeout(() => recStart(tries + 1), 100); return; }
+  recDying = null;
   const fail = 'マイクを自動で開けませんでした。解答欄をタップして、キーボードのマイクで答えてください。';
+  const tapMsg = 'マイクが止まっています。この文字をタップすると、マイクを開き直します。';
+  const me = ++recGen;
   try {
-    rec = new SR(); rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = true;
+    const r = new SR(); rec = r; r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true;
     const born = Date.now();
-    rec.onresult = e => { let s = ''; for (let k = 0; k < e.results.length; k++) s += e.results[k][0].transcript + ' '; recText = s; heard(recText.startsWith(recBaseText) ? recText.slice(recBaseText.length) : recText); };
-    rec.onerror = ev => {
+    const alive = () => { if (me !== recGen) return; recLive = true; recDogFail = 0; clearTimeout(recDog); paintMic(); };
+    r.onaudiostart = alive; r.onsoundstart = alive; r.onspeechstart = alive;
+    r.onresult = e => { if (me !== recGen) return; alive(); let s = ''; for (let k = 0; k < e.results.length; k++) s += e.results[k][0].transcript + ' '; recText = s; heard(recText.startsWith(recBaseText) ? recText.slice(recBaseText.length) : recText); };
+    r.onerror = ev => { if (me !== recGen) return;
       micErr = ev.error || ''; if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { recWant = false; micMsg = fail; } };
-    rec.onend = () => {
-      recOn = false; recText = ''; recBaseText = '';
+    r.onend = () => {
+      if (recDying === r) recDying = null;
+      if (me !== recGen) return;
+      clearTimeout(recDog); rec = null; recOn = false; recLive = false; recText = ''; recBaseText = '';
       recQuick = (Date.now() - born < 1500) ? recQuick + 1 : 0;
-      if (recQuick >= 3) { recWant = false; micMsg = fail; }
-      if (recWant && !recHold && !$('quiz').hidden) setTimeout(() => { if (recWant && !recHold) recStart(); }, 300);
+      if (recQuick >= 3) { recWant = false; micMsg = tapMsg; }
+      if (recWant && !recHold && !$('quiz').hidden) setTimeout(() => { if (recWant && !recHold && !recOn) recStart(); }, 300);
       paintMic();
     };
-    rec.start(); recOn = true;
-  } catch (e) { recOn = false; recWant = false; micMsg = fail; }
+    r.start(); recOn = true; recLive = false;
+    clearTimeout(recDog);
+    recDog = setTimeout(() => {
+      if (me !== recGen || recLive || recHold) return;
+      recDogFail++;
+      recKill();
+      if (recDogFail >= 3) { recWant = false; micMsg = tapMsg; paintMic(); return; }
+      recStart();
+    }, 3500);
+  } catch (e) { rec = null; recOn = false; recWant = false; micMsg = tapMsg; }
   paintMic();
 }
-function recStop(){ recWant = false; recHold = false; try { if (rec) rec.abort(); } catch (e) {} recOn = false; paintMic(); }
+function recRestart(){
+  if (!SR || !runSettings || !runSettings.voiceAns || $('quiz').hidden) return;
+  recKill(); recDying = null; recWant = true; recHold = false; recQuick = 0; recDogFail = 0; micMsg = ''; micErr = '';
+  recBaseText = ''; recText = '';
+  recStart();
+}
+$('micStat').addEventListener('click', () => { if (!recOn) recRestart(); });
+function recStop(){ recWant = false; recHold = false; recKill(); paintMic(); }
 $('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns && !runSettings.speakQ) $('vin').focus(); });
 $('vpass').addEventListener('click', () => { if (!waiting) { typed = ''; judge(); } $('vin').focus(); });
 
