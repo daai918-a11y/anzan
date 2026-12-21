@@ -145,7 +145,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 6</p>
+  <p class="note">版 8</p>
 </section>
 
 <section id="quiz" hidden>
@@ -469,11 +469,24 @@ function jnum(t){
   for (const [ch, u] of [['億', 1e8], ['万', 1e4]]) { const k = t.indexOf(ch); if (k >= 0) { tot += (k === 0 ? 1 : sec(t.slice(0, k))) * u; t = t.slice(k + 1); } }
   return tot + sec(t);
 }
+/* 「さん」「よんひゃく」「きゅう」など、かなで返ってきた数字や、よくある聞き違いを数字に直す */
+const KANA = [['ひゃく','百'],['びゃく','百'],['ぴゃく','百'],['せん','千'],['ぜん','千'],['まん','万'],['おく','億'],['じゅう','十'],['じゅっ','十'],['じっ','十'],
+  ['いち','1'],['いっ','1'],['きゅう','9'],['しち','7'],['なな','7'],['はち','8'],['はっ','8'],['ろく','6'],['ろっ','6'],['よん','4'],['よ','4'],['さん','3'],['ゼロ','0'],['れい','0'],['まる','0'],
+  ['に','2'],['ご','5'],['し','4'],['く','9']];
+const HOMO = {'市':'1','位置':'1','壱':'1','弐':'2','参':'3','産':'3','山':'3','酸':'3','誤':'5','後':'5','語':'5','碁':'5','呉':'5','禄':'6','録':'6','鹿':'6','奈々':'7','菜々':'7','蜂':'8','鉢':'8','球':'9','旧':'9','急':'9','級':'9','拾':'十','銃':'十','充':'十','栄':'8','円':''};
+function kanaNum(s){
+  s = s.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  for (const k of Object.keys(HOMO).sort((a, b) => b.length - a.length)) s = s.split(k).join(HOMO[k]);
+  const out = []; let r = s;
+  while (r.length) { const hit = KANA.find(([k]) => r.startsWith(k)); if (hit) { out.push(hit[1]); r = r.slice(hit[0].length); } else { out.push(r[0]); r = r.slice(1); } }
+  return out.join('');
+}
 function parseSpoken(s){
   s = s.normalize('NFKC').replace(/[,\s、。.]/g, '');
   if (/パス|ぱす|わからない|分からない|スキップ/.test(s)) return {cmd: 'pass'};
   if (/もう一度|もういちど|もう1度|もう一回|もう1回/.test(s)) return {cmd: 'again'};
   if (/終了|しゅうりょう|おわり|終わり/.test(s)) return {cmd: 'end'};
+  s = kanaNum(s);
   s = s.replace(/[〇一二三四五六七八九]/g, c => '〇一二三四五六七八九'.indexOf(c)).replace(/零|ゼロ|れい/g, '0');
   const m = s.match(/[\d十百千万億]+/g); if (!m) return {};
   const n = jnum(m[m.length - 1]);
@@ -515,14 +528,18 @@ function doCmd(c){
   if (c === 'again') return askVoice(Q[i]);
   judge();
 }
-$('vin').addEventListener('input', () => { const v = $('vin').value; if (v.length < consumed) consumed = 0; heard(v.slice(consumed)); });
+let vinLast = '';
+const vinCheck = () => { const v = $('vin').value; if (v === vinLast) return; vinLast = v; if (v.length < consumed) consumed = 0; heard(v.slice(consumed)); };
+for (const ev of ['input', 'change', 'keyup', 'compositionend']) $('vin').addEventListener(ev, vinCheck);
+setInterval(() => { if (listening && !waiting && !$('quiz').hidden) vinCheck(); }, 300);
 function heard(tail){
   if (waiting || !listening) return;
   const r = parseSpoken(tail);
-  clearTimeout(vTimer);
-  if (r.cmd) return doCmd(r.cmd);
-  if (r.n != null) { typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, 1100); }
-  else { typed = ''; paintAns(); }
+  const raw = String(tail || '').trim();
+  if (raw) $('micStat').textContent = '聞き取った言葉：' + raw.slice(-30);
+  if (r.cmd) { clearTimeout(vTimer); return doCmd(r.cmd); }
+  if (r.n != null) { clearTimeout(vTimer); typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, 1100); }
+  else if (!typed) paintAns();
 }
 function paintMic(){ $('micStat').textContent = recOn ? 'マイク：聞いています。数字を言ってください。' : micMsg; }
 function recStart(){
