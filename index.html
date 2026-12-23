@@ -175,7 +175,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 13</p>
+  <p class="note">版 14</p>
 </section>
 
 <section id="quiz" hidden>
@@ -191,6 +191,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="vnum" aria-pressed="false">数字キーボード</button>
     <button class="ghost" id="vgo">決定</button>
     <button class="ghost" id="vpass">パス</button>
+    <button class="ghost" id="vmiss" hidden></button>
     <p class="note" id="micStat"></p>
   </div>
   <div class="pad" id="pad">
@@ -287,7 +288,7 @@ paintOps(); paintCounts(); save();
 let webOK = false, ttsNS = null, jaVoice = null, speakSeq = 0;
 let consumed = 0, vTimer = null, listening = false, askTk = 0, runId = 0, numMode = false, manual = false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-let recHold = false, rec = null, recOn = false, recWant = false, recText = '', recBaseText = '', recQuick = 0, micMsg = '';
+let recHold = false, rec = null, recOn = false, recWant = false, recQuick = 0, micMsg = '';
 try { webOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window; } catch (e) {}
 function pickVoice(){ try { const v = speechSynthesis.getVoices().filter(x => /^ja/i.test(x.lang)); jaVoice = v.find(x => x.localService) || v[0] || null; } catch (e) {} }
 if (webOK) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
@@ -541,35 +542,90 @@ function paintStats(){
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* 話した数字を読み取る：1234 / 1,234 / 千二百三十四 / 1万2千 など */
+/* 版14: 話した数字を読み取る。1234 / 千二百三十四 / 300 25（分かれて届いた形）/ さんびゃくにじゅうご など */
+const KD = '〇一二三四五六七八九';
 function jnum(t){
+  t = t.replace(/[〇一二三四五六七八九]/g, c => KD.indexOf(c));
   const sec = x => { let tot = 0, cur = ''; for (const c of x) { const u = {'十':10,'百':100,'千':1000}[c]; if (u) { tot += (cur === '' ? 1 : +cur) * u; cur = ''; } else cur += c; } return tot + (cur === '' ? 0 : +cur); };
   let tot = 0;
   for (const [ch, u] of [['億', 1e8], ['万', 1e4]]) { const k = t.indexOf(ch); if (k >= 0) { tot += (k === 0 ? 1 : sec(t.slice(0, k))) * u; t = t.slice(k + 1); } }
   return tot + sec(t);
 }
-/* 「さん」「よんひゃく」「きゅう」など、かなで返ってきた数字や、よくある聞き違いを数字に直す */
+/* かなで返ってきた数字や、よくある聞き違いを数字に直す。言葉の全部が数字になるときだけ採用する（「だよ」の「よ」を4と読まないため） */
 const KANA = [['ひゃく','百'],['びゃく','百'],['ぴゃく','百'],['せん','千'],['ぜん','千'],['まん','万'],['おく','億'],['じゅう','十'],['じゅっ','十'],['じっ','十'],
-  ['いち','1'],['いっ','1'],['きゅう','9'],['しち','7'],['なな','7'],['はち','8'],['はっ','8'],['ろく','6'],['ろっ','6'],['よん','4'],['よ','4'],['さん','3'],['ゼロ','0'],['れい','0'],['まる','0'],
-  ['に','2'],['ご','5'],['し','4'],['く','9']];
-const HOMO = {'市':'1','位置':'1','壱':'1','弐':'2','参':'3','産':'3','山':'3','酸':'3','誤':'5','後':'5','語':'5','碁':'5','呉':'5','禄':'6','録':'6','鹿':'6','奈々':'7','菜々':'7','蜂':'8','鉢':'8','球':'9','旧':'9','急':'9','級':'9','拾':'十','銃':'十','充':'十','栄':'8','円':''};
+  ['いち','一'],['いっ','一'],['きゅう','九'],['しち','七'],['なな','七'],['はち','八'],['はっ','八'],['ろく','六'],['ろっ','六'],['よん','四'],['よ','四'],['さん','三'],['ぜろ','〇'],['れい','〇'],['まる','〇'],
+  ['にい','二'],['に','二'],['ごお','五'],['ご','五'],['し','四'],['く','九']];
+const HOMO = {'市':'一','位置':'一','壱':'一','弐':'二','荷':'二','煮':'二','似':'二','参':'三','産':'三','山':'三','酸':'三','散':'三','死':'四','師':'四','詩':'四','志':'四','氏':'四','誤':'五','後':'五','語':'五','碁':'五','呉':'五','午':'五','苺':'一五',
+  '禄':'六','録':'六','鹿':'六','奈々':'七','菜々':'七','蜂':'八','鉢':'八','球':'九','旧':'九','急':'九','級':'九','句':'九','区':'九','苦':'九','拾':'十','銃':'十','充':'十','重':'十','住':'十','先':'千','線':'千','戦':'千','船':'千','選':'千','満':'万','零':'〇'};
+const HOMOK = Object.keys(HOMO).sort((a, b) => b.length - a.length);
+const NUMCH = /^[\d〇一二三四五六七八九十百千万億]+$/;
 function kanaNum(s){
-  s = s.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
-  for (const k of Object.keys(HOMO).sort((a, b) => b.length - a.length)) s = s.split(k).join(HOMO[k]);
-  const out = []; let r = s;
-  while (r.length) { const hit = KANA.find(([k]) => r.startsWith(k)); if (hit) { out.push(hit[1]); r = r.slice(hit[0].length); } else { out.push(r[0]); r = r.slice(1); } }
-  return out.join('');
+  for (const k of HOMOK) s = s.split(k).join(HOMO[k]);
+  s = s.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/ー/g, '');
+  let out = '';
+  while (s.length) { const hit = KANA.find(([k]) => s.startsWith(k)); if (hit) { out += hit[1]; s = s.slice(hit[0].length); } else { out += s[0]; s = s.slice(1); } }
+  return out;
+}
+function trimWord(w){
+  return w.replace(/^(えーっと|えーと|えっと|ええと|あのー|あの|うーん|んー|答えは|こたえは|答え|こたえ|イコール|はい)+/, '').replace(/(です|だ|と思います|になります|かな|よ|ね|か|円|個)+$/, '');
+}
+/* 分かれて届いた数字をつなぐ：300 と 25 は 325、3 2 5 は 325 */
+function joinNums(ts){
+  const T = [];
+  for (const t of ts) { const p = T[T.length - 1];
+    if (p && (/^[万億]/.test(t) || (/^[十百千]/.test(t) && /^[1-9一二三四五六七八九]$/.test(p)))) T[T.length - 1] = p + t; else T.push(t); }
+  if (T.every(t => /^[\d〇一二三四五六七八九]$/.test(t))) return jnum(T.join(''));
+  let acc = null;
+  for (const t of T) {
+    const v = jnum(t); if (acc === null) { acc = v; continue; }
+    const zeros = (String(acc).match(/0+$/) || [''])[0].length;
+    acc = acc && v && zeros >= String(v).length && !/^[0〇]/.test(t) ? acc + v : +(String(acc) + (/^\d+$/.test(t) ? t : v));
+  }
+  return acc;
 }
 function parseSpoken(s){
-  s = s.normalize('NFKC').replace(/[,\s、。.]/g, '');
-  if (/パス|ぱす|わからない|分からない|スキップ/.test(s)) return {cmd: 'pass'};
-  if (/もう一度|もういちど|もう1度|もう一回|もう1回/.test(s)) return {cmd: 'again'};
-  if (/終了|しゅうりょう|おわり|終わり/.test(s)) return {cmd: 'end'};
-  s = kanaNum(s);
-  s = s.replace(/[〇一二三四五六七八九]/g, c => '〇一二三四五六七八九'.indexOf(c)).replace(/零|ゼロ|れい/g, '0');
-  const m = s.match(/[\d十百千万億]+/g); if (!m) return {};
-  const n = jnum(m[m.length - 1]);
-  return Number.isFinite(n) ? {n} : {};
+  s = s.normalize('NFKC').replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d)[:\-‐・\/](?=\d)/g, '$1').replace(/[、。,.!?]/g, ' ').trim();
+  const flat = s.replace(/\s/g, '');
+  if (/パス|ぱす|わからない|分からない|スキップ/.test(flat)) return {cmd: 'pass'};
+  if (/もう一度|もういちど|もう1度|もう一回|もう1回/.test(flat)) return {cmd: 'again'};
+  if (/終了|しゅうりょう|おわり|終わり/.test(flat)) return {cmd: 'end'};
+  const fix = s.split(/じゃなくて|じゃない|ではなく|違う|違った|ちがう|ちがった|訂正|間違えた|まちがえた|やっぱり/);
+  if (fix.length > 1) { s = fix[fix.length - 1]; if (!s.trim()) return {clear: true}; }
+  let run = [], best = [];
+  for (const w0 of s.split(/\s+/)) {
+    const w = trimWord(w0); if (!w) continue;
+    const k = kanaNum(w);
+    if (NUMCH.test(k)) { run.push(...k.replace(/(\d)(?=[〇一二三四五六七八九])/g, '$1 ').split(' ')); best = run; }
+    else { const m = w.match(/[\d〇一二三四五六七八九十百千万億]+/g); run = []; if (m) best = m[m.length - 1].replace(/(\d)(?=[〇一二三四五六七八九])/g, '$1 ').split(' '); }
+  }
+  if (!best.length) return {};
+  const n = joinNums(best);
+  return Number.isSafeInteger(n) ? {n} : {};
+}
+/* 認識結果の扱い：候補のうち数字として読めるものを選び、同じ言葉の二重届きを除く */
+const squash = t => String(t).normalize('NFKC').replace(/[\s、。,.]/g, '');
+function pickAlt(res){
+  for (let k = 0; k < res.length; k++) { const t = res[k].transcript, r = parseSpoken(t); if (r.n != null || r.cmd || r.clear) return t; }
+  return res[0].transcript;
+}
+let recLast = null, recMark = {n: 0, text: '', open: false};
+function resetRec(){ recLast = null; recMark = {n: 0, text: '', open: false}; }
+function markRec(){
+  const L = recLast ? recLast.length : 0;
+  recMark = {n: L, text: L ? squash(recLast[L - 1][0].transcript) : '', open: !!(L && !recLast[L - 1].isFinal)};
+}
+function recTail(results){
+  const out = []; let fin = true;
+  for (let k = 0; k < results.length; k++) {
+    if (k < recMark.n - 1 || (k === recMark.n - 1 && !recMark.open)) continue;
+    let t = pickAlt(results[k]);
+    if (k === recMark.n - 1) { const q = squash(results[k][0].transcript); t = q.startsWith(recMark.text) ? q.slice(recMark.text.length) : q.slice(recMark.text.length + 1); }
+    if (!t.trim()) continue;
+    fin = !!results[k].isFinal;
+    const p = out[out.length - 1];
+    if (p && squash(p).length > 1 && squash(t).startsWith(squash(p))) out[out.length - 1] = t; else out.push(t);
+  }
+  return {text: out.join(' '), fin};
 }
 function setupVoiceRun(){
   const V = runSettings; runId++;
@@ -583,7 +639,7 @@ function setupVoiceRun(){
 }
 function micPause(){
   recHold = true; recKill();
-  recText = ''; recBaseText = '';
+  resetRec();
   try { $('vin').blur(); } catch (e) {}
   $('vin').value = ''; consumed = 0;
   micMsg = '読み上げ中（マイクは閉じています）'; paintMic();
@@ -598,11 +654,11 @@ function askVoice(p){
   const V = runSettings, tk = ++askTk;
   listening = false; clearTimeout(vTimer);
   $('qtext').classList.toggle('veil', !!(V.speakQ && V.hideQ));
-  const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; recBaseText = recText; listening = true; if (!typed) t0 = performance.now(); startLimit(); };
+  const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; markRec(); heardAt = 0; listening = true; if (!typed) t0 = performance.now(); startLimit(); };
   if (V.speakQ) { if (V.voiceAns) micPause(); speak(sayQ(p), partsQ(p)).then(() => { if (tk !== askTk) return; if (V.voiceAns) micResume(); arm(); }); } else arm();
 }
 function doCmd(c){
-  consumed = $('vin').value.length; recBaseText = recText; clearTimeout(vTimer);
+  consumed = $('vin').value.length; markRec(); clearTimeout(vTimer);
   if (c === 'end') return finish();
   typed = ''; paintAns();
   if (c === 'again') return askVoice(Q[i]);
@@ -617,15 +673,35 @@ $('vgo').addEventListener('click', () => { if (waiting) key('E'); else if (typed
 for (const ev of ['input', 'change', 'keyup', 'compositionend']) $('vin').addEventListener(ev, vinCheck);
 $('vin').addEventListener('focus', () => { if (inFrame) setTimeout(() => { try { $('vin').scrollIntoView({block: 'center'}); } catch (e) {} }, 300); });
 setInterval(() => { if (listening && !waiting && !$('quiz').hidden) vinCheck(); }, 300);
-function heard(tail, fromField){
+let heardAt = 0;
+/* 答えを確定するまでの待ち時間。言い終わりが分からない間と、桁が足りない間は長めに待つ */
+function settleMs(n, fin){
+  const a = Q[i].ans; if (n === a) return 600;
+  return (fin ? 1000 : 1800) + (String(n).length < String(a).length ? 1000 : 0);
+}
+function heard(tail, fromField, fin){
   if (waiting || !listening) return;
   if (manual && !fromField) return;
-  const r = parseSpoken(tail);
+  const r = parseSpoken(String(tail || ''));
   const raw = String(tail || '').trim();
-  if (raw) $('micStat').textContent = '聞き取った言葉：' + raw.slice(-30);
+  if (raw) $('micStat').textContent = '聞き取った言葉：' + raw.slice(-30) + (r.n == null && !r.cmd && !r.clear ? '（数字として読めませんでした）' : '');
   if (r.cmd) { clearTimeout(vTimer); return doCmd(r.cmd); }
-  if (r.n != null) { clearTimeout(vTimer); typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, (fromField && numMode) ? 2500 : 1100); }
-  else if (!typed) paintAns();
+  if (r.clear) { clearTimeout(vTimer); typed = ''; heardAt = 0; paintAns(); return; }
+  if (r.n != null) {
+    clearTimeout(vTimer); if (typed !== String(r.n)) heardAt = performance.now();
+    typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, fromField && numMode ? 2500 : settleMs(r.n, fin === true));
+  } else if (!typed) paintAns();
+}
+/* 聞き違いで不正解になった問題を、正解に直す */
+let missAt = -1;
+function paintMiss(){ $('vmiss').hidden = missAt < 0; if (missAt >= 0) $('vmiss').textContent = `${missAt + 1}問目は聞き違い → 正解に直す`; }
+function fixMiss(){
+  const l = log[missAt]; if (!l || l.ok) return;
+  l.ok = true; l.you = l.ans;
+  const W = store.get('anzan.weak', {}), x = W[tkey(l)]; if (x) { x.w = Math.max(0, x.w - 1); store.set('anzan.weak', W); }
+  store.set('anzan.wrongpool', store.get('anzan.wrongpool', []).filter(q => !(q.op === l.op && q.a === l.a && q.b === l.b)));
+  if (waiting && missAt === i) { $('fb').textContent = '正解に直しました'; $('fb').className = 'fb ok'; }
+  missAt = -1; paintMiss();
 }
 let micErr = '';
 const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
@@ -652,17 +728,17 @@ function recStart(tries){
   const tapMsg = 'マイクが止まっています。この文字をタップすると、マイクを開き直します。';
   const me = ++recGen;
   try {
-    const r = new SR(); rec = r; r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true;
+    const r = new SR(); rec = r; r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true; try { r.maxAlternatives = 4; } catch (e) {}
     const born = Date.now();
     const alive = () => { if (me !== recGen) return; recLive = true; recDogFail = 0; clearTimeout(recDog); paintMic(); };
     r.onaudiostart = alive; r.onsoundstart = alive; r.onspeechstart = alive;
-    r.onresult = e => { if (me !== recGen) return; alive(); let s = ''; for (let k = 0; k < e.results.length; k++) s += e.results[k][0].transcript + ' '; recText = s; heard(recText.startsWith(recBaseText) ? recText.slice(recBaseText.length) : recText); };
+    r.onresult = e => { if (me !== recGen) return; alive(); recLast = e.results; const t = recTail(e.results); heard(t.text, false, t.fin); };
     r.onerror = ev => { if (me !== recGen) return;
       micErr = ev.error || ''; if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { recWant = false; micMsg = fail; } };
     r.onend = () => {
       if (recDying === r) recDying = null;
       if (me !== recGen) return;
-      clearTimeout(recDog); rec = null; recOn = false; recLive = false; recText = ''; recBaseText = '';
+      clearTimeout(recDog); rec = null; recOn = false; recLive = false; resetRec();
       recQuick = (Date.now() - born < 1500) ? recQuick + 1 : 0;
       if (recQuick >= 3) { recWant = false; micMsg = tapMsg; }
       if (recWant && !recHold && !$('quiz').hidden) setTimeout(() => { if (recWant && !recHold && !recOn) recStart(); }, 300);
@@ -683,12 +759,13 @@ function recStart(tries){
 function recRestart(){
   if (!SR || !runSettings || !runSettings.voiceAns || $('quiz').hidden) return;
   recKill(); recDying = null; recWant = true; recHold = false; recQuick = 0; recDogFail = 0; micMsg = ''; micErr = '';
-  recBaseText = ''; recText = '';
+  resetRec();
   recStart();
 }
 $('micStat').addEventListener('click', () => { if (!recOn) recRestart(); });
 function recStop(){ recWant = false; recHold = false; recKill(); paintMic(); }
 $('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns && !runSettings.speakQ) $('vin').focus(); });
+$('vmiss').addEventListener('click', fixMiss);
 $('vpass').addEventListener('click', () => { if (!waiting) { typed = ''; judge(); } $('vin').focus(); });
 
 function label(s){
@@ -791,7 +868,7 @@ async function listenLoop(rid){
 function start(list){
   runSettings = JSON.parse(JSON.stringify(S));
   Q = list || buildQ(S);
-  i = 0; log = []; $('qn').textContent = Q.length;
+  i = 0; log = []; missAt = -1; paintMiss(); $('qn').textContent = Q.length;
   if (runSettings.listen) { runId++; show('quiz'); tStart = performance.now(); listenLoop(runId); }
   else { $('pad').hidden = false; show('quiz'); setupVoiceRun(); tStart = performance.now(); next(); }
   clearInterval(tick); tick = setInterval(() => { $('clock').textContent = mmss(performance.now() - tStart); }, 250);
@@ -809,7 +886,7 @@ function next(){
 function paintAns(){ $('ans').textContent = typed ? fmt(+typed) : ''; }
 function key(k){
   if (waiting) { if (k === 'E') { i++; next(); } return; }
-  if (k !== 'E') { manual = true; clearTimeout(vTimer); }
+  if (k !== 'E') { manual = true; heardAt = 0; clearTimeout(vTimer); }
   if (/^\d$/.test(k)) { if (typed.length < 13) { typed = (typed === '0' ? '' : typed) + k; paintAns(); } }
   else if (k === 'B') { typed = typed.slice(0, -1); paintAns(); }
   else if (k === 'C') { typed = ''; paintAns(); }
@@ -817,12 +894,13 @@ function key(k){
 }
 function judge(timeout){
   clearLimit();
-  const p = Q[i], ms = performance.now() - t0, val = typed === '' ? null : +typed, ok = val === p.ans;
+  const p = Q[i], ms = (runSettings.voiceAns && typed && heardAt ? Math.min(heardAt + 1100, performance.now()) : performance.now()) - t0, val = typed === '' ? null : +typed, ok = val === p.ans;
   learn(p, ok, ms, timeout);
   const V = runSettings, my = i, rid = runId;
-  listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; recBaseText = recText; $('qtext').classList.remove('veil');
+  listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; markRec(); $('qtext').classList.remove('veil');
   const adv = () => { if (waiting && rid === runId && my === i && log.length === i + 1 && !$('quiz').hidden) { i++; next(); } };
   log.push({...p, you: val, ok, ms});
+  if (V.voiceAns && !manual && !ok && val !== null) { missAt = i; paintMiss(); }
   if (V.speakQ && V.voiceAns) micPause();
   if (timeout === true && !V.voiceAns) setTimeout(() => { if (waiting && rid === runId && my === i && !$('quiz').hidden) { i++; next(); } }, 1800);
   if (ok) {
