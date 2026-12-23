@@ -92,7 +92,8 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 .q.veil,.q.veil .op{color:transparent}
 .chip:disabled{opacity:.4}
 .vbox{margin-top:14px}
-.vbox .ghost{margin-top:10px}
+.vbox .ghost{margin-top:10px;margin-right:6px}
+.vbox .ghost[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #vin{color:transparent;caret-color:var(--ink)}
 #micStat.tap{color:var(--acc);text-decoration:underline;cursor:pointer}
 </style>
@@ -174,7 +175,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 11</p>
+  <p class="note">版 13</p>
 </section>
 
 <section id="quiz" hidden>
@@ -187,6 +188,8 @@ th{font-weight:500;color:var(--sub);font-size:13px}
   </div>
   <div class="vbox" id="vbox" hidden>
     <input id="vin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="ここをタップ → マイクで答える" aria-label="声で答える欄">
+    <button class="ghost" id="vnum" aria-pressed="false">数字キーボード</button>
+    <button class="ghost" id="vgo">決定</button>
     <button class="ghost" id="vpass">パス</button>
     <p class="note" id="micStat"></p>
   </div>
@@ -282,7 +285,7 @@ paintOps(); paintCounts(); save();
 
 /* ---------- voice ---------- */
 let webOK = false, ttsNS = null, jaVoice = null, speakSeq = 0;
-let consumed = 0, vTimer = null, listening = false, askTk = 0, runId = 0;
+let consumed = 0, vTimer = null, listening = false, askTk = 0, runId = 0, numMode = false, manual = false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let recHold = false, rec = null, recOn = false, recWant = false, recText = '', recBaseText = '', recQuick = 0, micMsg = '';
 try { webOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window; } catch (e) {}
@@ -570,7 +573,9 @@ function parseSpoken(s){
 }
 function setupVoiceRun(){
   const V = runSettings; runId++;
-  $('vbox').hidden = !V.voiceAns; $('pad').hidden = !!V.voiceAns; $('say').hidden = !V.speakQ;
+  const auto = !!(V.voiceAns && V.autoMic && SR);
+  $('vbox').hidden = !V.voiceAns; $('pad').hidden = !!(V.voiceAns && !auto); $('say').hidden = !V.speakQ;
+  setNum(auto);
   $('vin').value = ''; consumed = 0;
   recWant = !!(V.voiceAns && V.autoMic && SR); recQuick = 0; micMsg = '';
   if (recWant) recStart(); else if (V.voiceAns) { try { $('vin').focus(); } catch (e) {} }
@@ -604,17 +609,22 @@ function doCmd(c){
   judge();
 }
 let vinLast = '';
-const vinCheck = () => { const v = $('vin').value; if (v === vinLast) return; vinLast = v; if (v.length < consumed) consumed = 0; heard(v.slice(consumed)); };
+const vinCheck = () => { const v = $('vin').value; if (v === vinLast) return; vinLast = v; if (v.length < consumed) consumed = 0; heard(v.slice(consumed), true); };
+/* 数字キーボード：聞き取れなかったときに、最初から数字で打てるようにする */
+function setNum(on){ numMode = !!on; const v = $('vin'); v.setAttribute('inputmode', numMode ? 'numeric' : 'text'); v.placeholder = numMode ? 'ここをタップ → 数字で答える' : 'ここをタップ → マイクで答える'; $('vnum').setAttribute('aria-pressed', numMode); $('vnum').textContent = numMode ? '数字キーボード：オン' : '数字キーボード'; }
+$('vnum').addEventListener('click', () => { setNum(!numMode); const v = $('vin'); try { v.blur(); v.focus(); } catch (e) {} });
+$('vgo').addEventListener('click', () => { if (waiting) key('E'); else if (typed) { clearTimeout(vTimer); judge(); } });
 for (const ev of ['input', 'change', 'keyup', 'compositionend']) $('vin').addEventListener(ev, vinCheck);
 $('vin').addEventListener('focus', () => { if (inFrame) setTimeout(() => { try { $('vin').scrollIntoView({block: 'center'}); } catch (e) {} }, 300); });
 setInterval(() => { if (listening && !waiting && !$('quiz').hidden) vinCheck(); }, 300);
-function heard(tail){
+function heard(tail, fromField){
   if (waiting || !listening) return;
+  if (manual && !fromField) return;
   const r = parseSpoken(tail);
   const raw = String(tail || '').trim();
   if (raw) $('micStat').textContent = '聞き取った言葉：' + raw.slice(-30);
   if (r.cmd) { clearTimeout(vTimer); return doCmd(r.cmd); }
-  if (r.n != null) { clearTimeout(vTimer); typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, 1100); }
+  if (r.n != null) { clearTimeout(vTimer); typed = String(r.n); paintAns(); vTimer = setTimeout(() => { if (listening && !waiting && typed) judge(); }, (fromField && numMode) ? 2500 : 1100); }
   else if (!typed) paintAns();
 }
 let micErr = '';
@@ -792,13 +802,14 @@ function next(){
   $('qi').textContent = i + 1;
   $('progbar').style.width = (i / Q.length * 100) + '%';
   $('qtext').innerHTML = `${fmt(p.a)}<span class="op">${SYM[p.op]}</span>${fmt(p.b)}`;
-  typed = ''; paintAns(); $('fb').textContent = ''; $('fb').className = 'fb';
+  typed = ''; manual = false; paintAns(); $('fb').textContent = ''; $('fb').className = 'fb';
   $('go').textContent = '決定'; $('go').classList.remove('next');
   waiting = false; t0 = performance.now(); askVoice(p);
 }
 function paintAns(){ $('ans').textContent = typed ? fmt(+typed) : ''; }
 function key(k){
   if (waiting) { if (k === 'E') { i++; next(); } return; }
+  if (k !== 'E') { manual = true; clearTimeout(vTimer); }
   if (/^\d$/.test(k)) { if (typed.length < 13) { typed = (typed === '0' ? '' : typed) + k; paintAns(); } }
   else if (k === 'B') { typed = typed.slice(0, -1); paintAns(); }
   else if (k === 'C') { typed = ''; paintAns(); }
