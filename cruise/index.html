@@ -32,10 +32,12 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 <style>
 .head{border-bottom:2px solid var(--ink);padding-bottom:12px}
 .head h1{font-size:1.75rem;font-weight:800}
+.head .wave{display:block;width:160px;height:10px;color:var(--accent);margin-top:6px;opacity:.7}
 .head p{margin:6px 0 0;color:var(--muted);font-size:.9rem}
 </style>
 <header class="head">
   <h1>クルーズ用語クイズ</h1>
+  <svg class="wave" viewBox="0 0 240 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6c10-6 20-6 30 0s20 6 30 0 20-6 30 0 20 6 30 0 20-6 30 0 20 6 30 0 20-6 30 0 20 6 26 0"/></svg>
   <p>船内の用語、場面別の英語、乗船の知識、飛鳥IIIのことを、目と耳で覚えます。</p>
 </header>
 
@@ -49,7 +51,12 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 .cat{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:14px 16px}
 .cat:hover{border-color:var(--accent)}
 .cat b{display:block;font-size:1.05rem}
-.cat small{color:var(--muted);font-size:.85rem}
+.cat small{display:block;color:var(--muted);font-size:.85rem;line-height:1.45;margin-top:2px}
+.cat .ic{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}
+.cat .ic svg{width:38px;height:38px}
+#cat-weak .ic{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.cat .tx{flex:1;min-width:0}
+.cat:active .ic{transform:scale(.94)}
 .cat span.n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;white-space:nowrap}
 .best{font-size:.9rem;color:var(--muted);margin:14px 0 0}
 .voice{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
@@ -85,13 +92,13 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
     </div>
   </div>
   <div class="cats">
-    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>5分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
-    <button type="button" class="cat" id="cat-weak" data-cat="weak" hidden style="border-left-color:var(--bad)"><span><b>苦手な問題</b><small>4択でまちがえた問題だけを解き直す。2回続けて正解すると外れます</small></span><span class="n" id="n-weak"></span></button>
-    <button type="button" class="cat" id="cat-term" data-cat="term"><span><b>船内の用語</b><small>説明に合う用語を答える</small></span><span class="n" id="n-term"></span></button>
-    <button type="button" class="cat" id="cat-phrase" data-cat="phrase"><span><b>場面別の英語</b><small>日本語に合う英語を答える</small></span><span class="n" id="n-phrase"></span></button>
-    <button type="button" class="cat" id="cat-rev" data-cat="rev"><span><b>英語を聞いて答える</b><small>英語を聞いて、日本語の意味を答える</small></span><span class="n" id="n-rev"></span></button>
-    <button type="button" class="cat" id="cat-fact" data-cat="fact"><span><b>乗船の知識</b><small>ルール、数字、横浜港</small></span><span class="n" id="n-fact"></span></button>
-    <button type="button" class="cat" id="cat-asuka" data-cat="asuka"><span><b>飛鳥III</b><small>船のデータ、施設、船内のルール</small></span><span class="n" id="n-asuka"></span></button>
+    <button type="button" class="cat" id="cat-all" data-cat="all"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="3.5"/><line x1="27.5" y1="24.0" x2="43.0" y2="24.0"/><line x1="26.5" y1="26.5" x2="37.4" y2="37.4"/><line x1="24.0" y1="27.5" x2="24.0" y2="43.0"/><line x1="21.5" y1="26.5" x2="10.6" y2="37.4"/><line x1="20.5" y1="24.0" x2="5.0" y2="24.0"/><line x1="21.5" y1="21.5" x2="10.6" y2="10.6"/><line x1="24.0" y1="20.5" x2="24.0" y2="5.0"/><line x1="26.5" y1="21.5" x2="37.4" y2="10.6"/></svg></span><span class="tx"><b>ぜんぶ混ぜる</b><small>5分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
+    <button type="button" class="cat" id="cat-weak" data-cat="weak" hidden style="border-left-color:var(--bad)"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-4.1-9.9"/><polyline points="35 7 34.5 14.5 27 14"/><line x1="20" y1="32" x2="20" y2="17"/><path d="M20 17h10l-3 3.5 3 3.5H20"/></svg></span><span class="tx"><b>苦手な問題</b><small>まちがえた問題を解き直す。2回続けて正解で外れます</small></span><span class="n" id="n-weak"></span></button>
+    <button type="button" class="cat" id="cat-term" data-cat="term"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="10"/><circle cx="36.5" cy="24.0" r="0.9" fill="currentColor"/><circle cx="30.2" cy="34.8" r="0.9" fill="currentColor"/><circle cx="17.8" cy="34.8" r="0.9" fill="currentColor"/><circle cx="11.5" cy="24.0" r="0.9" fill="currentColor"/><circle cx="17.8" cy="13.2" r="0.9" fill="currentColor"/><circle cx="30.2" cy="13.2" r="0.9" fill="currentColor"/><path d="M18 27c2-1.5 4-1.5 6 0s4 1.5 6 0"/></svg></span><span class="tx"><b>船内の用語</b><small>説明に合う用語を答える</small></span><span class="n" id="n-term"></span></button>
+    <button type="button" class="cat" id="cat-phrase" data-cat="phrase"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h32v20H22l-8 7v-7H8z"/><line x1="14" y1="19" x2="34" y2="19"/><line x1="14" y1="25" x2="28" y2="25"/></svg></span><span class="tx"><b>場面別の英語</b><small>日本語に合う英語を答える</small></span><span class="n" id="n-phrase"></span></button>
+    <button type="button" class="cat" id="cat-rev" data-cat="rev"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 30v-6a14 14 0 0 1 28 0v6"/><rect x="7" y="28" width="7" height="11" rx="2.5"/><rect x="34" y="28" width="7" height="11" rx="2.5"/></svg></span><span class="tx"><b>英語を聞いて答える</b><small>英語を聞いて、意味を答える</small></span><span class="n" id="n-rev"></span></button>
+    <button type="button" class="cat" id="cat-fact" data-cat="fact"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="7"/><line x1="29" y1="19" x2="34.6" y2="13.4"/><line x1="19" y1="19" x2="13.4" y2="13.4"/><line x1="19" y1="29" x2="13.4" y2="34.6"/><line x1="29" y1="29" x2="34.6" y2="34.6"/></svg></span><span class="tx"><b>乗船の知識</b><small>ルール、数字、横浜港</small></span><span class="n" id="n-fact"></span></button>
+    <button type="button" class="cat" id="cat-asuka" data-cat="asuka"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 30h38l-5 7H10z"/><path d="M11 30v-6h24l3 6"/><path d="M16 24v-5h14v5"/><rect x="22" y="13" width="5" height="6"/><path d="M5 42c3-2 6-2 9 0s6 2 9 0 6-2 9 0 6 2 9 0"/><line x1="15" y1="27" x2="16" y2="27"/><line x1="21" y1="27" x2="22" y2="27"/><line x1="27" y1="27" x2="28" y2="27"/></svg></span><span class="tx"><b>飛鳥III</b><small>船のデータ、施設、船内のルール</small></span><span class="n" id="n-asuka"></span></button>
   </div>
   <p class="best" id="best"></p>
   <div class="voice">
@@ -244,41 +251,41 @@ const TERMS=[
 {g:"port",t:"セキュリティコントロール",e:"Security Control",d:"船を乗り降りするたびに、カードで記録をとる検問です"}
 ];
 const PHRASES=[
-{j:"毛布をもう1枚ください。",e:"Could I have another blanket, please?"},
-{j:"カードキーが使えません。",e:"My key card doesn't work."},
-{j:"トイレの水が流れません。",e:"The toilet won't flush."},
-{j:"シャワーのお湯が出ません。",e:"There's no hot water in the shower."},
-{j:"洗濯物はいつ仕上がりますか。",e:"When will my laundry be ready?"},
-{j:"明細書をください。",e:"Could I have a copy of my statement, please?"},
-{j:"明細に間違いがあるようです。",e:"I think there's a mistake on my statement."},
-{j:"クレジットカードで支払いたいです。",e:"I'd like to pay by credit card."},
-{j:"窓際の2名席をお願いします。",e:"A table for two by the window, please."},
-{j:"ワインリストを見せてください。",e:"May I see the wine list?"},
-{j:"おすすめは何ですか。",e:"What do you recommend?"},
-{j:"減塩にしてもらえますか。",e:"Could you make it low-sodium?"},
-{j:"おかわりをお願いします。",e:"Another one, please."},
-{j:"この席は空いていますか。",e:"Is this seat taken?"},
-{j:"次のショーは何時に始まりますか。",e:"What time does the next show start?"},
-{j:"写真を撮ってもいいですか。",e:"May I take pictures?"},
-{j:"何時までに船に戻ればいいですか。",e:"What time do we have to be back on board?"},
-{j:"パスポートは持っていく必要がありますか。",e:"Do I need to bring my passport?"},
-{j:"どこで両替できますか。",e:"Where can I exchange money?"},
-{j:"どれくらい時間がかかりますか。",e:"How long does it take?"},
-{j:"乗船手続きはどこですか。",e:"Where is the check-in counter?"},
-{j:"避難訓練の集合場所はどこですか。",e:"Where is my muster station?"},
-{j:"救命胴衣はどこにありますか。",e:"Where can I find my life jacket?"},
-{j:"船酔いの薬はありますか。",e:"Do you have anything for seasickness?"},
-{j:"今夜のドレスコードは何ですか。",e:"What's the dress code tonight?"},
-{j:"夕食の予約をしたいです。",e:"I'd like to make a dinner reservation."},
-{j:"Wi-Fiのつなぎ方を教えてください。",e:"Could you tell me how to connect to the Wi-Fi?"},
-{j:"船は何時に出航しますか。",e:"What time does the ship depart?"},
-{j:"ツアーの集合場所はどこですか。",e:"Where is the meeting point for the tour?"},
-{j:"船に戻るシャトルバスはどこから出ますか。",e:"Where does the shuttle bus back to the ship leave from?"},
-{j:"エレベーターはどちらですか。",e:"Which way is the elevator?"},
-{j:"部屋の掃除をお願いします。",e:"Could you make up my room, please?"},
-{j:"モーニングコールをお願いできますか。",e:"Could I get a wake-up call?"},
-{j:"荷物はいつ部屋に届きますか。",e:"When will my luggage be delivered to my cabin?"},
-{j:"夕日を見るのにいい場所はどこですか。",e:"Where's a good spot to watch the sunset?"}
+{j:"毛布をもう1枚ください。",e:"Could I have another blanket, please?",t:"「Could I have 〜?」は、ものを頼むときの丁寧な形です。another は「もう1つの」という意味です。"},
+{j:"カードキーが使えません。",e:"My key card doesn't work.",t:"「doesn't work」で、カードや機械が使えないことを伝えられます。"},
+{j:"トイレの水が流れません。",e:"The toilet won't flush.",t:"「won't」は「どうしても〜しない」という意味です。flush は、トイレの水を流すことです。"},
+{j:"シャワーのお湯が出ません。",e:"There's no hot water in the shower.",t:"「There's no 〜」で、あるはずのものが無いことを伝えます。"},
+{j:"洗濯物はいつ仕上がりますか。",e:"When will my laundry be ready?",t:"「be ready」は、仕上がる、用意ができるという意味です。"},
+{j:"明細書をください。",e:"Could I have a copy of my statement, please?",t:"statement は、船内で使った金額の明細です。用語の「精算書」と同じ言葉です。"},
+{j:"明細に間違いがあるようです。",e:"I think there's a mistake on my statement.",t:"前に「I think」を付けると、相手を責めずに、やわらかく伝えられます。"},
+{j:"クレジットカードで支払いたいです。",e:"I'd like to pay by credit card.",t:"支払い方法は by で表します。現金なら in cash と言います。"},
+{j:"窓際の2名席をお願いします。",e:"A table for two by the window, please.",t:"人数は「for 数字」、窓際は「by the window」で表します。"},
+{j:"ワインリストを見せてください。",e:"May I see the wine list?",t:"「May I 〜?」は、許可を求める丁寧な形です。"},
+{j:"おすすめは何ですか。",e:"What do you recommend?",t:"迷ったときに使える質問です。くだけた言い方では「What's good here?」とも言います。"},
+{j:"減塩にしてもらえますか。",e:"Could you make it low-sodium?",t:"sodium はナトリウム、つまり塩分のことです。「less salt」でも伝わります。"},
+{j:"おかわりをお願いします。",e:"Another one, please.",t:"飲み物のおかわりに使います。料理のおかわりなら「Could I have some more?」も使えます。"},
+{j:"この席は空いていますか。",e:"Is this seat taken?",t:"taken は「ふさがっている」という意味です。答えが No なら、座ってよいということです。"},
+{j:"次のショーは何時に始まりますか。",e:"What time does the next show start?",t:"「What time does 〜 start?」で、始まる時刻をたずねます。"},
+{j:"写真を撮ってもいいですか。",e:"May I take pictures?",t:"「Can I 〜?」でも通じますが、May のほうが丁寧です。"},
+{j:"何時までに船に戻ればいいですか。",e:"What time do we have to be back on board?",t:"on board は「船の上に」という意味です。最終乗船時刻を確かめるときに使います。"},
+{j:"パスポートは持っていく必要がありますか。",e:"Do I need to bring my passport?",t:"「Do I need to 〜?」で、必要かどうかをたずねます。"},
+{j:"どこで両替できますか。",e:"Where can I exchange money?",t:"exchange は両替のことです。外国のお金に換えるときに使います。"},
+{j:"どれくらい時間がかかりますか。",e:"How long does it take?",t:"かかる時間をたずねる、いろいろな場面で使える質問です。"},
+{j:"乗船手続きはどこですか。",e:"Where is the check-in counter?",t:"check-in は乗船手続きのことです。ホテルのチェックインと同じ言葉です。"},
+{j:"避難訓練の集合場所はどこですか。",e:"Where is my muster station?",t:"muster station は、避難訓練の集合場所のことです。乗船してすぐの避難訓練で出てくる言葉です。"},
+{j:"救命胴衣はどこにありますか。",e:"Where can I find my life jacket?",t:"life jacket は救命胴衣です。「Where can I find 〜?」は、場所をたずねる丁寧な形です。"},
+{j:"船酔いの薬はありますか。",e:"Do you have anything for seasickness?",t:"seasickness は船酔いです。「anything for 〜」で「〜に効くもの」という意味になります。"},
+{j:"今夜のドレスコードは何ですか。",e:"What's the dress code tonight?",t:"dress code は服装の決まりです。飛鳥IIIでは、夕方以降はエレガントカジュアルです。"},
+{j:"夕食の予約をしたいです。",e:"I'd like to make a dinner reservation.",t:"「I'd like to 〜」は「〜したい」の丁寧な形です。reservation は予約です。"},
+{j:"Wi-Fiのつなぎ方を教えてください。",e:"Could you tell me how to connect to the Wi-Fi?",t:"「how to 〜」で「〜のしかた」という意味になります。"},
+{j:"船は何時に出航しますか。",e:"What time does the ship depart?",t:"depart は出発するという意味です。出航時刻は departure time と言います。"},
+{j:"ツアーの集合場所はどこですか。",e:"Where is the meeting point for the tour?",t:"meeting point は集合場所です。寄港地ツアーの前に使います。"},
+{j:"船に戻るシャトルバスはどこから出ますか。",e:"Where does the shuttle bus back to the ship leave from?",t:"「leave from 〜」で「〜から出発する」という意味です。back to the ship は「船に戻る」です。"},
+{j:"エレベーターはどちらですか。",e:"Which way is the elevator?",t:"「Which way is 〜?」は「〜はどちらですか」という意味です。イギリス英語ではエレベーターを lift と言います。"},
+{j:"部屋の掃除をお願いします。",e:"Could you make up my room, please?",t:"make up the room は、客室を整えることです。掃除がいらない日は「No housekeeping today, thanks.」と言います。"},
+{j:"モーニングコールをお願いできますか。",e:"Could I get a wake-up call?",t:"モーニングコールは和製英語です。英語では wake-up call と言います。"},
+{j:"荷物はいつ部屋に届きますか。",e:"When will my luggage be delivered to my cabin?",t:"luggage は荷物のことで、数えられない名詞です。baggage も同じ意味です。"},
+{j:"夕日を見るのにいい場所はどこですか。",e:"Where's a good spot to watch the sunset?",t:"spot は場所という意味です。「Where's a good spot to 〜?」は、観光地でも使えます。"}
 ];
 // a: 正解, x: 誤答3つ, n: 解説, ea: 耳で聞くときの答えの文, eq: 耳で聞くときの問い(選択肢がないと成り立たない問題だけ)
 const FACTS=[
@@ -337,10 +344,16 @@ const ASUKA=[
 {q:"飛鳥IIIに持ち込めない刃物は、刃渡り何センチを超えるものでしょうか?",a:"6センチ",x:["3センチ","15センチ","20センチ"],n:"はさみは、刃渡り8センチを超えると持ち込めません。",ea:"6センチです。はさみは、刃渡り8センチを超えると持ち込めません。"},
 {q:"乗船の日に預けられる荷物の重さは、1個何キロまででしょうか?",a:"30キロ",x:["10キロ","20キロ","50キロ"],n:"縦・横・高さの合計は2メートル以内です。乗船日、名前、客室番号を書いた荷札を付けます。モバイルバッテリーは預けずに手元で持ちます。",ea:"30キロです。縦・横・高さの合計は2メートル以内です。モバイルバッテリーは預けずに手元で持ちます。"},
 {q:"飛鳥IIIで、船内で使ったお金はいつまとめて払うでしょうか?",a:"下船の日",x:["毎晩寝る前","寄港地に着くたび","乗船の日に前払い"],n:"代金は客室に付けておき、クレジットカードか現金で払います。",ea:"下船の日です。クレジットカードか現金で払います。"},
-{q:"アスカプラザに飾られている、人間国宝の室瀬和美さんの作品は何でしょうか?",a:"蒔絵",x:["油絵","ステンドグラス","陶板画"],n:"5デッキの3層吹き抜けのアトリウムの奥にあります。船内には、日本の作家の美術品が数多く飾られています。",ea:"蒔絵です。5デッキの吹き抜けの奥にあります。船内には、日本の作家の美術品が数多く飾られています。"}
+{q:"アスカプラザに飾られている、人間国宝の室瀬和美さんの作品は何でしょうか?",a:"蒔絵",x:["油絵","ステンドグラス","陶板画"],n:"5デッキの3層吹き抜けのアトリウムの奥にあります。船内には、日本の作家の美術品が数多く飾られています。",ea:"蒔絵です。5デッキの吹き抜けの奥にあります。船内には、日本の作家の美術品が数多く飾られています。"},
+{q:"乗船の受付で見せるものに、入らないものはどれでしょうか?",a:"クレジットカード",x:["本人確認書類","乗船券","感染症に関する質問票"],n:"本人確認書類は、有効な原本が必要です。クレジットカードは、乗船前か船内のレセプションで登録します。",eq:"乗船の受付で見せる3つのものは、何でしょうか?",ea:"本人確認書類、乗船券、感染症に関する質問票の3つです。本人確認書類は、有効な原本が必要です。"},
+{q:"寄港地で上陸するとき、舷門でかざすものは何でしょうか?",a:"乗船証",x:["パスポート","乗船券","レストランの予約票"],n:"乗船証は客室の鍵も兼ねています。かざして、上陸と帰船を記録します。",ea:"乗船証です。客室の鍵も兼ねていて、かざして上陸と帰船を記録します。"},
+{q:"乗船したあと、全員が必ず行うことはどれでしょうか?",a:"避難安全ビデオを見て、避難訓練に参加する",x:["船長にあいさつする","夕食のレストランを予約する","スパの説明を受ける"],n:"安全のため、すべての乗客に求められています。",eq:"乗船したあと、全員が必ず行うことは何でしょうか?",ea:"避難安全ビデオを見て、避難訓練に参加することです。"},
+{q:"港で、見送りの家族や知人が船内に入ることはできるでしょうか?",a:"できない",x:["乗船日だけできる","申し込めばできる","下船日だけできる"],n:"乗り降りする港でも寄港地でも、訪船はできません。乗船客以外は船内に入れません。",ea:"できません。乗り降りする港でも寄港地でも、乗船客以外は船内に入れません。"},
+{q:"グランドスパの露天風呂について、正しいものはどれでしょうか?",a:"入れる時間が限られている",x:["24時間いつでも入れる","寄港日だけ入れる","有料の予約制"],n:"露天風呂は時間が限られています。24時間使えるのは、フィットネスセンターです。",eq:"グランドスパの露天風呂は、いつでも入れるでしょうか?",ea:"いいえ。入れる時間が限られています。24時間使えるのは、フィットネスセンターです。"},
+{q:"船内でほかの乗客を写真に撮るときの決まりは、どれでしょうか?",a:"本人の同意なしに撮らない",x:["どこでも自由に撮ってよい","デッキの上なら自由に撮ってよい","撮影は一切禁止"],n:"SNSなどに載せるときは、ほかの人が分からないように画像を加工します。",eq:"船内でほかの乗客を写真に撮るときは、何が必要でしょうか?",ea:"本人の同意です。SNSなどに載せるときは、ほかの人が分からないように画像を加工します。"}
 ];
 // 読み上げで読み間違えやすい語を、かなに直す
-const READ=[["飛鳥III","あすかスリー"],["飛鳥II","あすかツー"],["刃渡り","はわたり"],["蒔絵","まきえ"],["席料","せきりょう"],["船首","せんしゅ"],["船尾","せんび"],["船籍港","せんせきこう"],["船籍","せんせき"],["初代","しょだい"],["荷札","にふだ"],["室瀬和美","むろせかずみ"],["海彦","うみひこ"],["20歳","はたち"],["何か所","なんかしょ"],["6か所","ろっかしょ"],["4か所","よんかしょ"],["右舷","うげん"],["左舷","さげん"],["公海上","こうかいじょう"],["大さん橋","おおさんばし"],["新港ふ頭","しんこうふとう"],["大黒ふ頭","だいこくふとう"],["氷川丸","ひかわまる"],["荷物札","にもつふだ"],["入りの札","入りのふだ"],["札です","ふだです"],["下船","げせん"],["酒類","しゅるい"],["1泊","いっぱく"],["米ドル","べいドル"],["3役","さんやく"],["3か所","さんかしょ"],["3つ","みっつ"],["何桁","なんけた"],["4桁","よんけた"],["2名","にめい"],["2人","ふたり"],["1人","ひとり"],["朝昼夕","あさひるゆう"],["居間","いま"],["生演奏","なまえんそう"],["窓際","まどぎわ"],["寄港地","きこうち"],["係留","けいりゅう"],["接岸","せつがん"],["前の晩","まえのばん"],["何年","なんねん"],["何と","なんと"],["何でしょう","なんでしょう"],["何のこと","なんのこと"]];
+const READ=[["飛鳥III","あすかスリー"],["舷門","げんもん"],["訪船","ほうせん"],["帰船","きせん"],["飛鳥II","あすかツー"],["刃渡り","はわたり"],["蒔絵","まきえ"],["席料","せきりょう"],["船首","せんしゅ"],["船尾","せんび"],["船籍港","せんせきこう"],["船籍","せんせき"],["初代","しょだい"],["荷札","にふだ"],["室瀬和美","むろせかずみ"],["海彦","うみひこ"],["20歳","はたち"],["何か所","なんかしょ"],["6か所","ろっかしょ"],["4か所","よんかしょ"],["右舷","うげん"],["左舷","さげん"],["公海上","こうかいじょう"],["大さん橋","おおさんばし"],["新港ふ頭","しんこうふとう"],["大黒ふ頭","だいこくふとう"],["氷川丸","ひかわまる"],["荷物札","にもつふだ"],["入りの札","入りのふだ"],["札です","ふだです"],["下船","げせん"],["酒類","しゅるい"],["1泊","いっぱく"],["米ドル","べいドル"],["3役","さんやく"],["3か所","さんかしょ"],["3つ","みっつ"],["何桁","なんけた"],["4桁","よんけた"],["2名","にめい"],["2人","ふたり"],["1人","ひとり"],["朝昼夕","あさひるゆう"],["居間","いま"],["生演奏","なまえんそう"],["窓際","まどぎわ"],["寄港地","きこうち"],["係留","けいりゅう"],["接岸","せつがん"],["前の晩","まえのばん"],["何年","なんねん"],["何と","なんと"],["何でしょう","なんでしょう"],["何のこと","なんのこと"]];
 function sayify(s){
   s=s.replace(/\(.*?\)/g,"").replace(/[「」]/g,"").replace(/〜/g,"から").replace(/[?？]/g,"？").replace(/\s+/g,"");
   READ.forEach(function(p){s=s.split(p[0]).join(p[1])});
@@ -355,11 +368,11 @@ function buildAll(){
     sq:sayify("次の説明は、何のことでしょう。"+t.d+"。"),qlang:"ja",sa:sayify("答えは、"+t.t+"です。"),alang:"ja"})});
   PHRASES.forEach(function(p,i){out.push({id:"p"+pad(i+1),c:"phrase",kind:"場面別の英語",prompt:"英語で言うと?",body:p.j,a:p.e,
     pool:PHRASES.filter(function(o){return o!==p}).map(function(o){return o.e}),
-    n:"",ea:p.e,sq:sayify("英語で言ってみましょう。"+p.j),qlang:"ja",sa:p.e,alang:"en"})});
+    n:p.t||"",ea:p.e,sq:sayify("英語で言ってみましょう。"+p.j),qlang:"ja",sa:p.e,alang:"en"})});
   // 逆向き:英語を聞いて、日本語の意味を答える
   PHRASES.forEach(function(p,i){out.push({id:"r"+pad(i+1),c:"rev",kind:"英語を聞いて答える",prompt:"日本語にすると?",body:p.e,blang:"en",a:p.j,
     pool:PHRASES.filter(function(o){return o!==p}).map(function(o){return o.j}),
-    n:"",ea:p.j,sq:p.e,qlang:"en",sa:sayify("意味は、"+p.j),alang:"ja"})});
+    n:p.e+"　"+(p.t||""),ea:p.j,sq:p.e,qlang:"en",sa:sayify("意味は、"+p.j),alang:"ja"})});
   function addFact(f,i,c,pre,kind){const ea=f.ea||(f.a+"。"+f.n);out.push({id:pre+pad(i+1),c:c,kind:kind,prompt:f.q,body:"",a:f.a,
     pool:f.x,n:f.n,eprompt:f.eq||f.q,ea:ea,sq:sayify(f.eq||f.q),qlang:"ja",sa:sayify("答えは、"+ea),alang:"ja"})}
   FACTS.forEach(function(f,i){addFact(f,i,"fact","f","乗船の知識")});
