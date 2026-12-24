@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>船旅の音声ガイド</title>
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b2236">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="船旅ガイド">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b2236);--ink:light-dark(#0c2a43,#f3f8fb);--sea:light-dark(#0b5c8a,#0a4467);--sky:light-dark(#bfe3f2,#163d5a);--red:#c8321f;--line:light-dark(#0c2a43,#8fb6cc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.7 "Hiragino Maru Gothic ProN","Zen Maru Gothic","Hiragino Sans",sans-serif;overflow-x:clip}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border-radius:16px;min-height:64px;padding:8px 4px;white-space:nowrap;border:3px solid var(--line);background:var(--bg)}
+button:focus-visible{outline:5px solid #f2a900;outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:900px;margin:auto;padding:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header svg{display:block;width:100%;height:clamp(170px,30vh,300px);background:var(--sky)}
+#ship{animation:sway 7s ease-in-out infinite alternate;transform-origin:400px 220px}
+@media (max-width:700px){header{overflow:hidden}header svg{width:129%;max-width:none;margin-left:-16.1%;height:auto;aspect-ratio:800/280}}
+@keyframes sway{from{transform:rotate(-.7deg)}to{transform:rotate(.7deg)}}
+</style>
+<header><svg viewBox="0 0 800 280" preserveAspectRatio="xMidYMax slice" role="img" aria-label="海にうかぶ白い船">
+<circle cx="655" cy="65" r="32" fill="#f6b73c"/>
+<path d="M0 205Q110 150 230 190T480 180T800 195V280H0Z" fill="#7fb2c9" opacity=".55"/>
+<g id="ship"><path d="M285 92h230l22 32H262Z" fill="#fff"/><path d="M225 124h350l22 34H205Z" fill="#eef4f7"/><path d="M425 52h52l10 40h-66Z" fill="#c8321f"/>
+<path d="M130 158h560q-22 60-62 82H190q-42-30-60-82Z" fill="#fff"/><path d="M172 218h486l-30 22H190Z" fill="#0c2a43"/>
+<path d="M300 108h215M240 142h330M190 180h440" stroke="#0b5c8a" stroke-width="9" stroke-dasharray="13 11"/></g>
+<path d="M0 226q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0V280H0Z" fill="var(--sea)"/></svg></header>
+<main>
+<style>
+h1{font-size:clamp(32px,6vw,46px);line-height:1.2;margin:0 0 4px}
+#start{display:block;width:100%;min-height:130px;margin:18px 0;font-size:clamp(34px,7vw,52px);background:var(--red);border-color:var(--red);color:#fff}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 18px}
+h2{font-size:22px;margin:22px 0 4px}
+summary{cursor:pointer;font-weight:700;font-size:22px;min-height:56px;padding:12px 0}
+[hidden]{display:none!important}
+#eh{font-size:clamp(30px,6vw,44px);margin:0}#worry{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}#worry button{min-height:88px;font-size:24px}#memo{border:3px solid var(--line);border-radius:16px;padding:0 16px 16px;margin-top:20px}
+#name{font-size:clamp(28px,5vw,40px);line-height:1.3;margin:0}
+#say{font-size:clamp(28px,5.4vw,42px);line-height:1.6;min-height:6.4em;margin:12px 0}
+#count,#note{margin:0}
+#tap{cursor:pointer;border-radius:16px}#tap:focus-visible{outline:5px solid #f2a900}#play.big #say{font-size:clamp(36px,7.4vw,62px);line-height:1.45}
+body.night{background:#050b12;color:#d8c9a8}body.night header{display:none}body.night #play{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
+#note:not(:empty){border:3px solid var(--red);border-radius:12px;padding:10px 14px;margin:12px 0}
+#play .row button{min-height:92px;font-size:clamp(20px,4vw,28px)}
+#pen{width:min(640px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:12px auto auto;padding:18px;border:3px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
+#pen::backdrop{background:#000a}
+#pen h2{margin:0}#pen p{margin:0 0 8px}
+#txt{display:block;width:100%;font:inherit;font-size:24px;line-height:1.5;padding:12px;border:3px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);resize:vertical}
+#txt:focus-visible{outline:5px solid #f2a900;outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+#save{background:var(--red);border-color:var(--red);color:#fff}
+.wide{width:100%;min-height:80px;font-size:26px}
+#notes ul{list-style:none;margin:12px 0;padding:0}
+#notes li{border-top:3px solid var(--line);padding:14px 0}
+#notes li p{margin:4px 0 10px;font-size:24px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#notes li.done p{opacity:.65;text-decoration:line-through}
+#notes li .row{margin:0}#notes li button{min-height:56px;font-size:18px}
+#where{margin:8px 0}
+body.night #pen{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
+</style>
+<p id="note" role="status"></p>
+<section id="home">
+<h1>船旅の音声ガイド</h1>
+<p style="margin:0">飛鳥IIIで行く、2泊3日の船の旅。</p>
+<button id="start">はじめる</button>
+<button id="cont" hidden style="width:100%;min-height:92px;font-size:28px;margin-bottom:14px"></button>
+<p style="margin:0">一度押すと、最後まで自動で進みます。</p>
+<div id="notes"><h2>気になったことメモ</h2>
+<button id="new" class="wide">メモを書く</button>
+<ul id="nl"></ul>
+<button id="copy" hidden style="width:100%">全部コピーする</button>
+<p id="where"><small id="saved"></small></p></div>
+<h2>長さ</h2><div class="row" id="len"></div>
+<div id="memo" hidden><h2>ご家族へ：確かめてほしいこと</h2><ul id="ml"></ul><button id="clr">確かめたので消す</button></div>
+<p style="margin:18px 0 0"><small>船の中の様子は、想像で書いたものです。設備や手伝いは、船会社に確かめてください。</small></p>
+<details id="set"><summary>設定</summary>
+<h2>声の速さ</h2><div class="row" id="speed"></div>
+<h2>間の長さ</h2><div class="row" id="gap"></div>
+<h2>文字の大きさ</h2><div class="row" id="size"></div>
+<h2>画面の明るさ</h2><div class="row" id="look"></div>
+<h2>波の音</h2><div class="row" id="wave"></div>
+<div id="vbox" hidden><h2>声</h2><button id="vo" style="width:100%;white-space:normal"></button></div>
+</details>
+</section>
+<section id="end" hidden><h2 id="eh">おつかれさまでした</h2><p>気になったことを、押してください。いくつでも大丈夫です。</p><div id="worry"></div>
+<button id="new2" class="wide" style="margin-bottom:12px">ほかのことをメモする</button>
+<button id="fin" style="width:100%;min-height:92px;font-size:28px">これでおわり</button></section>
+<section id="play" hidden>
+<p id="count"></p><h2 id="name"></h2>
+<div id="tap" role="button" tabindex="0" aria-label="押すと、止まる・続ける"><p id="say"></p><small>この文字のところを押しても、止まります。</small></div>
+<button id="pause" style="width:100%;min-height:92px;font-size:clamp(24px,5vw,34px)">止める</button><button id="jot" class="wide" style="margin-top:12px">気になった。メモする</button><div class="row"><button id="prev">前へ</button><button id="again">もう一度</button><button id="next">次へ</button></div>
+<button id="quit" style="width:100%">おわる</button>
+</section>
+<dialog id="pen" aria-labelledby="ph"><h2 id="ph">気になったこと</h2><p id="pw"></p>
+<textarea id="txt" rows="4" maxlength="2000" aria-label="気になったこと"></textarea>
+<div class="two"><button id="cancel">やめる</button><button id="save">残す</button></div></dialog>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+// 場面の文章。[文, 読んだあとの間(秒)]
+const S=[
+["はじめに",[["こんにちは。これから、船旅の予行演習をしましょう。",1],["楽な姿勢で、聞いているだけで大丈夫です。",2],["景色が浮かばなくても、かまいません。",2],["いつもどおりの、楽な呼吸を続けてください。",6]]],
+["港に着く",[["旅の始まりの日。横浜の港に着きました。",3],["海からの風が、ほおにあたります。",4],["今日は、家族がいっしょです。",3],["急ぐことはありません。家族といっしょに、ゆっくり進みます。",4],["係の人に、よろしくお願いします、と声をかけます。",5]]],
+["船に入る",[["船の中に入りました。外よりも、暖かく感じます。",4],["人の話し声が、やわらかく聞こえます。",4],["エレベーターを待ちます。混んでいたら、次を待てば大丈夫です。",4],["部屋に着きました。上着を脱いで、ひと休みします。",6]]],
+["船が出る",[["いよいよ、出港です。汽笛が鳴ります。",6],["足もとから、かすかな振動が伝わってきます。",5],["港が、少しずつ遠ざかります。",4],["海の風は冷たいので、ひざかけをかけましょう。",4],["心の中で、行ってきます、と言ってみましょう。",6]]],
+["家族と夕食",[["夕食の時間です。家族が、同じテーブルに集まりました。",4],["温かい料理の、いい香りがします。",4],["いちばん好きな料理は、何でしょうか。",8],["その話を、家族に聞かせてあげてください。",6],["疲れたら、早めに部屋へ戻っても大丈夫です。",4]]],
+["船の夜",[["夜になりました。部屋は静かです。",4],["船が、ゆっくり揺れることがあります。",4],["立つときは、ひとりで立たず、家族に声をかけます。",4],["布団の重みと、暖かさを感じます。",6],["今日も、いい一日でした。",5]]],
+["海の朝",[["朝になりました。おはようございます。",3],["温かい飲み物を、ひと口いただきます。",5],["今日は、何をして過ごしましょうか。",8],["何もしないで、海の音を聞くのも、いいものです。",7]]],
+["船を降りる",[["旅の終わりの日。横浜に帰ってきました。",6],["忘れ物がないか、家族といっしょに確かめます。",4],["混んでいるときは、座って待ちましょう。",4],["お世話になりました、と係の人に伝えます。",4],["楽しかったことを、ひとつ思い浮かべましょう。",8]]],
+["おわりに",[["これで、予行演習はおわりです。",2],["気になったことがあれば、家族に話してください。",3],["旅の日を、楽しみに待ちましょう。",2]]],
+["思い出の時間",[["海を見ながら、昔の話をしましょう。",3],["声に出しても、心の中だけでも、かまいません。",3],["若いころ、外国で暮らし始めた日は、どんな一日でしたか。",20],["その町の朝は、どんな音や、匂いがしましたか。",18],["思い出したことを、ゆっくり味わいましょう。",8]]]];
+const L={短い:[0,1,2,3,8],ふつう:[0,1,2,3,4,5,8],全部:[0,1,2,3,4,9,5,6,7,8]},V={ゆっくり:.75,ふつう:.9,はやめ:1.05};
+const M={短い:"約3分",ふつう:"約5分",全部:"約8分"};
+const Q={段差や坂:"段差や坂で、どう進むか。手伝いを頼めるか",トイレ:"トイレとお風呂に、入れる広さと手すりがあるか",食事:"食べられないものを伝える方法。部屋で食べられるか",疲れ:"途中で休める場所と、部屋へ戻る道順",船の揺れ:"揺れたときの過ごし方。船酔いは、先に医師か薬剤師に相談",薬:"飲み薬の量と、手荷物に入れること",寒さ:"外に出るときの上着と、ひざかけ",人の多さ:"混む時間を避けて、乗り降りできるか"};
+const Z={ふつう:"",大きい:"big"},N={ふつう:"",寝る前:"night"};
+const W={なし:0,小さめ:.5,大きめ:1};
+// 場面ごとの [波, エンジン]
+const SEA={はじめに:[.25,0],港に着く:[.4,0],船に入る:[.12,.03],船が出る:[.6,.08],家族と夕食:[.12,.03],思い出の時間:[.35,.02],船の夜:[.3,.02],海の朝:[.6,.04],船を降りる:[.35,.02],おわりに:[.3,0]};
+let ac=null,seaG,humG,bed;
+const G={短め:.6,ふつう:1,長め:1.7};
+let len="短い",speed="ゆっくり",gap="ふつう",wave="小さめ",size="ふつう",look="ふつう",at=null,worry=[],vname="",run=0,p=0,k=0,paused=false,timer,lock,utter;
+try{const o=JSON.parse(localStorage.funatabi||"{}");if(L[o.len])len=o.len;if(V[o.speed])speed=o.speed;if(G[o.gap])gap=o.gap;vname=o.vname||"";if(o.wave in W)wave=o.wave;if(o.size in Z)size=o.size;if(o.look in N)look=o.look;if(o.at&&L[o.at[0]]?.length>o.at[1])at=o.at;if(Array.isArray(o.worry))worry=o.worry.filter(x=>Q[x])}catch(e){}
+const synth=window.speechSynthesis;
+const warn=t=>$("note").textContent=t;
+const voices=()=>(synth?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));
+const voice=()=>voices().find(v=>v.name===vname)||voices().find(v=>/enhanced|premium|拡張|プレミアム/i.test(v.name))||voices()[0];
+const store=()=>{try{localStorage.funatabi=JSON.stringify({len,speed,gap,wave,size,look,vname,at,worry})}catch(e){}};
+// 読みまちがえやすい言葉は、声に渡すときだけ読みがなにする
+const Y=[["飛鳥III","あすかスリー"],["今日","きょう"],["行ってきます","いってきます"],["何も","なにも"],["何を","なにを"],["係の人","かかりの人"],["脱いで","ぬいで"]];
+const read=t=>Y.reduce((s,[a,b])=>s.split(a).join(b),t);
+const showVoice=()=>{const v=voice();$("vbox").hidden=voices().length<2;$("vo").textContent=v?`${v.name}（押すと次の声）`:""};
+function opts(){
+ for(const [id,o,cur] of [["len",L,len],["speed",V,speed],["gap",G,gap],["wave",W,wave],["size",Z,size],["look",N,look]])
+  $(id).innerHTML=Object.keys(o).map(x=>`<button data-v="${x}" aria-pressed="${x===cur}">${x}${M[x]&&id==="len"?"<br>"+M[x]:""}</button>`).join("");
+}
+function pick(e){const b=e.target.closest("button");if(!b)return;
+ const i=e.currentTarget.id;if(i==="len")len=b.dataset.v;else if(i==="gap")gap=b.dataset.v;else if(i==="wave")wave=b.dataset.v;else if(i==="size")size=b.dataset.v;else if(i==="look")look=b.dataset.v;else speed=b.dataset.v;
+ store();opts()}
+async function awake(on){try{if(on)lock=await navigator.wakeLock?.request("screen");else{await lock?.release();lock=null}}catch(e){}}
+function sea(){ // 波とエンジンの音を、その場で合成する
+ const C=window.AudioContext||window.webkitAudioContext;if(!C||!W[wave]||ac)return;
+ try{ac=new C();ac.resume();const n=ac.sampleRate*6,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0),f=ac.sampleRate/2;let l=0;
+ for(let i=0;i<n;i++){l=.97*l+.03*(Math.random()*2-1);d[i]=l*5}
+ for(let i=0;i<f;i++)d[n-f+i]=d[n-f+i]*(1-i/f)+d[i]*i/f;
+ bed=ac.createGain();bed.gain.value=W[wave];bed.connect(ac.destination);
+ const s=ac.createBufferSource(),q=ac.createBiquadFilter(),w=ac.createGain(),o=ac.createOscillator(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.5;q.type="lowpass";q.frequency.value=800;w.gain.value=.6;o.frequency.value=.13;g.gain.value=.35;o.connect(g).connect(w.gain);o.start();
+ seaG=ac.createGain();seaG.gain.value=0;s.connect(q).connect(w).connect(seaG).connect(bed);s.start();
+ humG=ac.createGain();humG.gain.value=0;humG.connect(bed);[58,87].forEach(h=>{const x=ac.createOscillator();x.type="triangle";x.frequency.value=h;x.connect(humG);x.start()})}catch(e){ac=null}}
+function hush(){ac?.close().catch(()=>{});ac=null}
+function horn(){if(!ac)return;const T=ac.currentTime+.3;[98,147,196].forEach(h=>{const o=ac.createOscillator(),g=ac.createGain(),q=ac.createBiquadFilter();o.type="sawtooth";o.frequency.value=h;q.type="lowpass";q.frequency.value=480;g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(.13,T+.5);g.gain.setTargetAtTime(.0001,T+2.4,.5);o.connect(q).connect(g).connect(bed);o.start(T);o.stop(T+5)})}
+// 声が出ている間は、波を小さくする
+function mix(talking){if(!ac)return;const [a,b]=SEA[S[L[len][p]]?.[0]]||[.3,0],T=ac.currentTime,x=talking?.35:1;seaG.gain.setTargetAtTime(a*x,T,.7);humG.gain.setTargetAtTime(b*x,T,.7)}
+let cut=false;
+function halt(){run++;clearTimeout(timer);cut=!!(synth?.speaking||synth?.pending);if(cut)synth.cancel()}
+function line(){
+ halt();const me=run,list=L[len],sc=S[list[p]];
+ if(!sc){at=null;store();return finish()}
+ const [t,rest]=sc[1][k];mix(true);
+ at=[len,p];store();$("count").textContent=`${list.length}場面のうち ${p+1}番目`;$("name").textContent=sc[0];$("say").textContent=t;
+ let done=false;
+ const go=()=>{if(done||me!==run)return;done=true;clearTimeout(timer);mix(false);if(k===0&&sc[0]==="船が出る"||k===0&&sc[0]==="船を降りる")horn();
+  timer=setTimeout(()=>{if(me!==run)return;if(++k>=sc[1].length){k=0;p++}line()},rest*G[gap]*1000)};
+ const silent=()=>{warn("声が出ていません。文字で進めます。音量と、日本語の声の設定を確かめてください。");timer=setTimeout(go,t.length*230)};
+ if(!synth)return silent();
+ utter=new SpeechSynthesisUtterance(read(t));
+ utter.lang="ja-JP";utter.rate=V[speed];const v=voice();if(v)utter.voice=v;
+ let began=false;
+ utter.onstart=()=>{began=true;clearTimeout(timer);warn("");timer=setTimeout(go,t.length*450+6000)};
+ utter.onend=go;
+ utter.onerror=()=>{if(me===run&&!done){clearTimeout(timer);silent()}};
+ // 取り消した直後に話すと声が消える機器があるので、少し待つ
+ const u=utter;if(cut)setTimeout(()=>me===run&&synth.speak(u),120);else synth.speak(u);
+ timer=setTimeout(()=>{if(me===run&&!began)silent()},4000);
+}
+function setPause(x){paused=x;$("pause").textContent=x?"続ける":"止める";if(x){halt();ac?.suspend()}else{ac?.resume();line()}}
+function cont(){const s=at&&at[1]>0&&S[L[at[0]][at[1]]];$("cont").hidden=!s;if(s)$("cont").textContent=`つづきから（${s[0]}）`}
+function begin(x){warn("");p=x;k=0;$("home").hidden=true;$("play").hidden=false;$("play").className=Z[size];document.body.className=N[look];awake(true);sea();setPause(false);$("play").scrollIntoView({block:"start"})}
+function marks(){$("worry").innerHTML=Object.keys(Q).map(x=>`<button data-w="${x}" aria-pressed="${worry.includes(x)}">${x}</button>`).join("")}
+function memo(){$("memo").hidden=!worry.length;$("ml").innerHTML=worry.map(x=>`<li>${Q[x]}</li>`).join("")}
+function finish(){halt();awake(false);const a=ac;ac=null;if(a){try{bed.gain.setTargetAtTime(0,a.currentTime,1)}catch(e){}setTimeout(()=>a.close().catch(()=>{}),4000)}
+ document.body.className="";$("play").hidden=true;$("end").hidden=false;warn("");marks();scrollTo(0,0)}
+function home(m=""){document.body.className="";$("end").hidden=true;memo();cont();halt();hush();awake(false);$("play").hidden=true;$("home").hidden=false;warn(m);scrollTo(0,0)}
+$("worry").onclick=e=>{const w=e.target.closest("button")?.dataset.w;if(!w)return;worry=worry.includes(w)?worry.filter(x=>x!==w):[...worry,w];store();marks()};
+$("fin").onclick=()=>home();$("clr").onclick=()=>{worry=[];store();memo()};
+// 小型ボタンやキーボード：左右で場面、空白で止める・続ける
+addEventListener("keydown",e=>{if($("play").hidden||e.repeat||$("pen").open)return;const id={ArrowRight:"next",ArrowLeft:"prev"}[e.key]||(e.key===" "&&e.target===document.body?"pause":"");if(id){e.preventDefault();$(id).click()}});
+$("start").onclick=()=>begin(0);
+$("cont").onclick=()=>{len=at[0];opts();begin(at[1])};
+$("tap").onclick=()=>setPause(!paused);$("tap").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();setPause(!paused)}};
+$("pause").onclick=()=>setPause(!paused);
+$("prev").onclick=()=>{p=Math.max(0,p-1);k=0;setPause(false)};
+$("again").onclick=()=>{k=0;setPause(false)};
+$("next").onclick=()=>{p++;k=0;setPause(false)};
+$("quit").onclick=()=>home();
+$("len").onclick=pick;$("speed").onclick=pick;$("gap").onclick=pick;$("wave").onclick=pick;$("size").onclick=pick;$("look").onclick=pick;
+$("vo").onclick=()=>{const l=voices();vname=l[(l.indexOf(voice())+1)%l.length].name;store();showVoice();synth.cancel();const u=new SpeechSynthesisUtterance("こんにちは。この声で、ご案内します。");u.lang="ja-JP";u.rate=V[speed];u.voice=voice();utter=u;setTimeout(()=>synth.speak(u),60)};
+document.addEventListener("visibilitychange",()=>{if($("play").hidden)return;if(document.hidden){if(!paused)setPause(true)}else awake(true)});
+// ---- 気になったことメモ。この端末の中だけに残す ----
+let list=[],ed=null,back=false,ask="";
+const get=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage[k]=JSON.stringify(v);return true}catch(e){return false}};
+{const x=get("funatabi-memo",[]);if(Array.isArray(x))list=x.filter(m=>m&&m.id&&typeof m.text==="string")}
+const live=()=>list.filter(m=>!m.del).sort((a,b)=>b.at-a.at);
+const when=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時${String(d.getMinutes()).padStart(2,"0")}分`};
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
+function draw(){
+ $("nl").replaceChildren(...live().map(m=>{const li=el("li",m.done?"done":""),r=el("div","row");li.dataset.id=m.id;
+  li.append(el("small","",when(m.at)+(m.scene?`　「${m.scene}」の場面`:"")+(m.done?"　確認ずみ":"")),el("p","",m.text));
+  for(const [a,t] of [["done",m.done?"戻す":"確認した"],["edit","直す"],["del",ask===m.id?"本当に消す":"消す"]]){const b=el("button","",t);b.dataset.a=a;r.append(b)}
+  li.append(r);return li}));
+ $("copy").hidden=!live().length;
+ $("saved").textContent="メモは、この端末の中だけに残ります。大事なものは、コピーして送ってください。"}
+function keep(){if(!put("funatabi-memo",list))warn("この端末に残せませんでした。メモをコピーしておいてください。");draw()}
+function pen(m,scene){ed=m||null;$("ph").textContent=m?"メモを直す":"気になったこと";
+ const s=m?m.scene:scene;$("pw").textContent=s?`「${s}」の場面`:"";$("pen").dataset.scene=s||"";
+ $("txt").value=m?m.text:get("funatabi-draft","");$("pen").showModal();$("txt").focus()}
+function shut(){$("pen").close()}
+$("pen").addEventListener("close",()=>{if(back){back=false;setPause(false)}});
+$("txt").oninput=()=>{if(!ed)put("funatabi-draft",$("txt").value)};
+$("save").onclick=()=>{const t=$("txt").value.trim();if(!t){$("txt").focus();return}
+ if(ed){const m=list.find(x=>x.id===ed.id);if(m){m.text=t;m.v=(m.v||0)+1}else list.push({...ed,text:t,v:1})}
+ else{list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),text:t,scene:$("pen").dataset.scene,at:Date.now(),done:false,v:1});put("funatabi-draft","")}
+ keep();shut()};
+$("cancel").onclick=shut;
+$("new").onclick=()=>pen();$("new2").onclick=()=>pen();
+$("jot").onclick=()=>{back=!paused;if(!paused)setPause(true);pen(null,S[L[len][p]]?.[0])};
+$("nl").onclick=e=>{const a=e.target.dataset.a,m=a&&list.find(x=>x.id===e.target.closest("li").dataset.id);if(!m)return;
+ if(a==="edit"){ask="";return pen(m)}
+ if(a==="del"&&ask!==m.id){ask=m.id;return draw()}
+ ask="";if(a==="del")list=list.filter(x=>x!==m);else m.done=!m.done;m.v=(m.v||0)+1;keep()};
+$("copy").onclick=async()=>{const t="船旅で気になったこと\n"+live().map(m=>`・${m.text}${m.scene?`（${m.scene}）`:""}${m.done?" 確認ずみ":""}`).join("\n");
+ try{await navigator.clipboard.writeText(t);$("copy").textContent="コピーしました"}catch(e){$("copy").textContent="コピーできませんでした"}
+ setTimeout(()=>$("copy").textContent="全部コピーする",2500)};
+draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+opts();cont();memo();showVoice();synth?.addEventListener?.("voiceschanged",showVoice);
+}
+</script></body></html>
