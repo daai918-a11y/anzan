@@ -1,6 +1,6 @@
 // 船旅の音声ガイドを端末に保存して、通信なしでも開けるようにする
-const CACHE = 'funatabi-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'funatabi-v3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './voice-k.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });

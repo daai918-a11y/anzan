@@ -81,7 +81,7 @@ body.night #pen{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
 <p id="where"><small id="saved"></small></p></div>
 <h2>長さ</h2><div class="row" id="len"></div>
 <div id="memo" hidden><h2>ご家族へ：確かめてほしいこと</h2><ul id="ml"></ul><button id="clr">確かめたので消す</button></div>
-<p style="margin:18px 0 0"><small>船の中の様子は、想像で書いたものです。設備や手伝いは、船会社に確かめてください。第6版</small></p>
+<p style="margin:18px 0 0"><small>船の中の様子は、想像で書いたものです。設備や手伝いは、船会社に確かめてください。第7版。男性の声：Kokoro-82M（Apache 2.0、学習データの一部は Koniwa、CC BY 3.0）</small></p>
 <details id="give"><summary>家族に配る・使い方</summary>
 <button id="g1" class="wide" style="white-space:normal">聞く人にアプリを送る</button>
 <button id="g2" class="wide" style="white-space:normal;margin-top:12px">付き添う人にアプリを送る</button>
@@ -93,7 +93,8 @@ body.night #pen{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
 <h2>文字の大きさ</h2><div class="row" id="size"></div>
 <h2>画面の明るさ</h2><div class="row" id="look"></div>
 <h2>波の音</h2><div class="row" id="wave"></div>
-<div id="vbox" hidden><h2>声</h2><button id="vo" style="width:100%;white-space:normal"></button></div>
+<h2>声</h2><div class="row" id="vox"></div>
+<div id="vbox" hidden><h2>端末の声の種類</h2><button id="vo" style="width:100%;white-space:normal"></button></div>
 </details>
 </section>
 <section id="end" hidden><h2 id="eh">おつかれさまでした</h2><p>気になったことを、押してください。いくつでも大丈夫です。</p><div id="worry"></div>
@@ -145,25 +146,26 @@ const W={なし:0,小さめ:.5,大きめ:1};
 // 場面ごとの [波, エンジン]
 const SEA={はじめに:[.25,0],港に着く:[.4,0],船に入る:[.12,.03],船が出る:[.6,.08],家族と夕食:[.12,.03],思い出の時間:[.35,.02],船の夜:[.3,.02],海の朝:[.6,.04],船を降りる:[.35,.02],おわりに:[.3,0]};
 let ac=null,seaG,humG,bed;
+const X={男性:"voice-k.json",端末の声:""};let vox="男性",clips=null,clipOf="";
 const G={短め:.6,ふつう:1,長め:1.7};
 let len="短い",speed="ゆっくり",gap="ふつう",wave="小さめ",size="ふつう",look="ふつう",at=null,worry=[],vname="",run=0,p=0,k=0,paused=false,timer,lock,utter;
-try{const o=JSON.parse(localStorage.funatabi||"{}");if(L[o.len])len=o.len;if(V[o.speed])speed=o.speed;if(T[o.who]){who=o.who;S=T[who]}if(G[o.gap])gap=o.gap;vname=o.vname||"";if(o.wave in W)wave=o.wave;if(o.size in Z)size=o.size;if(o.look in N)look=o.look;if(o.at&&L[o.at[0]]?.length>o.at[1])at=o.at;if(Array.isArray(o.worry))worry=o.worry.filter(x=>Q[x])}catch(e){}
+try{const o=JSON.parse(localStorage.funatabi||"{}");if(L[o.len])len=o.len;if(V[o.speed])speed=o.speed;if(T[o.who]){who=o.who;S=T[who]}if(G[o.gap])gap=o.gap;vname=o.vname||"";if(o.vox in X)vox=o.vox;if(o.wave in W)wave=o.wave;if(o.size in Z)size=o.size;if(o.look in N)look=o.look;if(o.at&&L[o.at[0]]?.length>o.at[1])at=o.at;if(Array.isArray(o.worry))worry=o.worry.filter(x=>Q[x])}catch(e){}
 const synth=window.speechSynthesis;
 const warn=t=>$("note").textContent=t;
 const voices=()=>(synth?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));
 const voice=()=>voices().find(v=>v.name===vname)||voices().find(v=>/enhanced|premium|拡張|プレミアム/i.test(v.name))||voices()[0];
-const store=()=>{try{localStorage.funatabi=JSON.stringify({who,len,speed,gap,wave,size,look,vname,at,worry})}catch(e){}};
+const store=()=>{try{localStorage.funatabi=JSON.stringify({vox,who,len,speed,gap,wave,size,look,vname,at,worry})}catch(e){}};
 // 読みまちがえやすい言葉は、声に渡すときだけ読みがなにする
 const Y=[["飛鳥III","あすかスリー"],["今日","きょう"],["行ってきます","いってきます"],["何も","なにも"],["何を","なにを"],["係の人","かかりの人"],["脱いで","ぬいで"]];
 const read=t=>Y.reduce((s,[a,b])=>s.split(a).join(b),t);
-const showVoice=()=>{const v=voice();$("vbox").hidden=voices().length<2;$("vo").textContent=v?`${v.name}（押すと次の声）`:""};
+const showVoice=()=>{const v=voice();$("vbox").hidden=vox!=="端末の声"||voices().length<2;$("vo").textContent=v?`${v.name}（押すと次の声）`:""};
 function opts(){
- for(const [id,o,cur] of [["who",T,who],["len",L,len],["speed",V,speed],["gap",G,gap],["wave",W,wave],["size",Z,size],["look",N,look]])
+ for(const [id,o,cur] of [["who",T,who],["vox",X,vox],["len",L,len],["speed",V,speed],["gap",G,gap],["wave",W,wave],["size",Z,size],["look",N,look]])
   $(id).innerHTML=Object.keys(o).map(x=>`<button data-v="${x}" aria-pressed="${x===cur}">${x}${M[x]&&id==="len"?"<br>"+M[x]:""}</button>`).join("");
 }
 function be(w){if(w!==who)at=null;who=w;S=T[w];cont()}
 function pick(e){const b=e.target.closest("button");if(!b)return;
- const i=e.currentTarget.id;if(i==="who")be(b.dataset.v);else if(i==="len")len=b.dataset.v;else if(i==="gap")gap=b.dataset.v;else if(i==="wave")wave=b.dataset.v;else if(i==="size")size=b.dataset.v;else if(i==="look")look=b.dataset.v;else speed=b.dataset.v;
+ const i=e.currentTarget.id;if(i==="who")be(b.dataset.v);else if(i==="vox"){vox=b.dataset.v;fetchVox(true)}else if(i==="len")len=b.dataset.v;else if(i==="gap")gap=b.dataset.v;else if(i==="wave")wave=b.dataset.v;else if(i==="size")size=b.dataset.v;else if(i==="look")look=b.dataset.v;else speed=b.dataset.v;
  store();opts()}
 async function awake(on){try{if(on)lock=await navigator.wakeLock?.request("screen");else{await lock?.release();lock=null}}catch(e){}}
 function sea(){ // 波とエンジンの音を、その場で合成する
@@ -179,8 +181,17 @@ function hush(){ac?.close().catch(()=>{});ac=null}
 function horn(){if(!ac)return;const T=ac.currentTime+.3;[98,147,196].forEach(h=>{const o=ac.createOscillator(),g=ac.createGain(),q=ac.createBiquadFilter();o.type="sawtooth";o.frequency.value=h;q.type="lowpass";q.frequency.value=480;g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(.13,T+.5);g.gain.setTargetAtTime(.0001,T+2.4,.5);o.connect(q).connect(g).connect(bed);o.start(T);o.stop(T+5)})}
 // 声が出ている間は、波を小さくする
 function mix(talking){if(!ac)return;const [a,b]=SEA[S[L[len][p]]?.[0]]||[.3,0],T=ac.currentTime,x=talking?.35:1;seaG.gain.setTargetAtTime(a*x,T,.7);humG.gain.setTargetAtTime(b*x,T,.7)}
+// 書き出しておいた声(VOICEPEAK)。文ごとの音声を、文そのものを見出しにして持つ
+const pl=new Audio();let plUrl="";
+async function fetchVox(sample){showVoice();const want=X[vox];if(!want){clips=null;clipOf="";return}
+ if(clipOf!==want){clips=null;try{const r=await fetch(want);if(!r.ok)throw 0;const j=await r.json();if(X[vox]===want){clips=j;clipOf=want}}catch(e){if(sample)warn("この声を読み込めませんでした。端末の声で読みます。");return}}
+ if(sample&&$("play").hidden&&X[vox]===want)playClip(S1[0][1][0][0],()=>{},()=>{})}
+function playClip(t,end,bad){const b=clips?.clips?.[t];if(!b)return false;
+ const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+ if(plUrl)URL.revokeObjectURL(plUrl);plUrl=URL.createObjectURL(new Blob([u],{type:clips.mime||"audio/mp4"}));
+ pl.onended=end;pl.onerror=bad;pl.src=plUrl;pl.defaultPlaybackRate=pl.playbackRate={ゆっくり:.88,ふつう:1,はやめ:1.15}[speed];pl.play().catch(e=>{if(e.name!=="AbortError")bad()});return true}
 let cut=false;
-function halt(){run++;clearTimeout(timer);cut=!!(synth?.speaking||synth?.pending);if(cut)synth.cancel()}
+function halt(){run++;clearTimeout(timer);pl.onended=pl.onerror=null;pl.pause();cut=!!(synth?.speaking||synth?.pending);if(cut)synth.cancel()}
 function line(){
  halt();const me=run,list=L[len],sc=S[list[p]];
  if(!sc){at=null;store();return finish()}
@@ -190,6 +201,7 @@ function line(){
  const go=()=>{if(done||me!==run)return;done=true;clearTimeout(timer);mix(false);if(k===0&&sc[0]==="船が出る"||k===0&&sc[0]==="船を降りる")horn();
   timer=setTimeout(()=>{if(me!==run)return;if(++k>=sc[1].length){k=0;p++}line()},rest*G[gap]*1000)};
  const silent=()=>{warn("声が出ていません。文字で進めます。音量と、日本語の声の設定を確かめてください。");timer=setTimeout(go,t.length*230)};
+ let fell=false;const tts=()=>{if(me!==run||done||fell)return;fell=true;clearTimeout(timer);pl.onended=pl.onerror=null;
  if(!synth)return silent();
  utter=new SpeechSynthesisUtterance(read(t));
  utter.lang="ja-JP";utter.rate=V[speed];const v=voice();if(v)utter.voice=v;
@@ -200,6 +212,8 @@ function line(){
  // 取り消した直後に話すと声が消える機器があるので、少し待つ
  const u=utter;if(cut)setTimeout(()=>me===run&&synth.speak(u),120);else synth.speak(u);
  timer=setTimeout(()=>{if(me===run&&!began)silent()},4000);
+ };
+ if(playClip(t,go,tts)){warn("");timer=setTimeout(()=>{if(me===run&&!done&&pl.currentTime===0)tts()},5000)}else tts();
 }
 function setPause(x){paused=x;$("pause").textContent=x?"続ける":"止める";if(x){halt();ac?.suspend()}else{ac?.resume();line()}}
 function cont(){const s=at&&at[1]>0&&S[L[at[0]][at[1]]];$("cont").hidden=!s;if(s)$("cont").textContent=`つづきから（${s[0]}）`}
@@ -221,7 +235,7 @@ $("prev").onclick=()=>{p=Math.max(0,p-1);k=0;setPause(false)};
 $("again").onclick=()=>{k=0;setPause(false)};
 $("next").onclick=()=>{p++;k=0;setPause(false)};
 $("quit").onclick=()=>home();
-$("who").onclick=pick;$("len").onclick=pick;$("speed").onclick=pick;$("gap").onclick=pick;$("wave").onclick=pick;$("size").onclick=pick;$("look").onclick=pick;
+$("who").onclick=pick;$("vox").onclick=pick;$("len").onclick=pick;$("speed").onclick=pick;$("gap").onclick=pick;$("wave").onclick=pick;$("size").onclick=pick;$("look").onclick=pick;
 $("vo").onclick=()=>{const l=voices();vname=l[(l.indexOf(voice())+1)%l.length].name;store();showVoice();synth.cancel();const u=new SpeechSynthesisUtterance("こんにちは。この声で、ご案内します。");u.lang="ja-JP";u.rate=V[speed];u.voice=voice();utter=u;setTimeout(()=>synth.speak(u),60)};
 document.addEventListener("visibilitychange",()=>{if($("play").hidden)return;if(document.hidden){if(!paused)setPause(true)}else awake(true)});
 // ---- 気になったことメモ。この端末の中だけに残す ----
@@ -274,6 +288,6 @@ draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 function link6(){const w={"#tsukisoi":"付き添う人","#kiku":"聞く人"}[location.hash];if(w){be(w);store();opts()}}
 addEventListener("hashchange",()=>{if($("play").hidden)link6()});
-link6();opts();cont();memo();showVoice();synth?.addEventListener?.("voiceschanged",showVoice);
+link6();fetchVox();opts();cont();memo();showVoice();synth?.addEventListener?.("voiceschanged",showVoice);
 }
 </script></body></html>
