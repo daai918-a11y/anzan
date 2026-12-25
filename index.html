@@ -175,7 +175,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 14</p>
+  <p class="note">版 15</p>
 </section>
 
 <section id="quiz" hidden>
@@ -286,6 +286,7 @@ paintOps(); paintCounts(); save();
 
 /* ---------- voice ---------- */
 let webOK = false, ttsNS = null, jaVoice = null, speakSeq = 0;
+let vinBase = '';
 let consumed = 0, vTimer = null, listening = false, askTk = 0, runId = 0, numMode = false, manual = false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let recHold = false, rec = null, recOn = false, recWant = false, recQuick = 0, micMsg = '';
@@ -632,7 +633,7 @@ function setupVoiceRun(){
   const auto = !!(V.voiceAns && V.autoMic && SR);
   $('vbox').hidden = !V.voiceAns; $('pad').hidden = !!(V.voiceAns && !auto); $('say').hidden = !V.speakQ;
   setNum(auto);
-  $('vin').value = ''; consumed = 0;
+  $('vin').value = ''; consumed = 0; vinBase = '';
   recWant = !!(V.voiceAns && V.autoMic && SR); recQuick = 0; micMsg = '';
   if (recWant) recStart(); else if (V.voiceAns) { try { $('vin').focus(); } catch (e) {} }
   paintMic();
@@ -641,7 +642,7 @@ function micPause(){
   recHold = true; recKill();
   resetRec();
   try { $('vin').blur(); } catch (e) {}
-  $('vin').value = ''; consumed = 0;
+  $('vin').value = ''; consumed = 0; vinBase = '';
   micMsg = '読み上げ中（マイクは閉じています）'; paintMic();
 }
 function micResume(){
@@ -654,18 +655,18 @@ function askVoice(p){
   const V = runSettings, tk = ++askTk;
   listening = false; clearTimeout(vTimer);
   $('qtext').classList.toggle('veil', !!(V.speakQ && V.hideQ));
-  const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; markRec(); heardAt = 0; listening = true; if (!typed) t0 = performance.now(); startLimit(); };
+  const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); heardAt = 0; listening = true; if (!typed) t0 = performance.now(); startLimit(); };
   if (V.speakQ) { if (V.voiceAns) micPause(); speak(sayQ(p), partsQ(p)).then(() => { if (tk !== askTk) return; if (V.voiceAns) micResume(); arm(); }); } else arm();
 }
 function doCmd(c){
-  consumed = $('vin').value.length; markRec(); clearTimeout(vTimer);
+  consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); clearTimeout(vTimer);
   if (c === 'end') return finish();
   typed = ''; paintAns();
   if (c === 'again') return askVoice(Q[i]);
   judge();
 }
 let vinLast = '';
-const vinCheck = () => { const v = $('vin').value; if (v === vinLast) return; vinLast = v; if (v.length < consumed) consumed = 0; heard(v.slice(consumed), true); };
+const vinCheck = () => { const v = $('vin').value; if (v === vinLast) return; vinLast = v; if (v.length < consumed || !v.startsWith(vinBase)) { consumed = 0; vinBase = ''; } heard(v.slice(consumed), true); };
 /* 数字キーボード：聞き取れなかったときに、最初から数字で打てるようにする */
 function setNum(on){ numMode = !!on; const v = $('vin'); v.setAttribute('inputmode', numMode ? 'numeric' : 'text'); v.placeholder = numMode ? 'ここをタップ → 数字で答える' : 'ここをタップ → マイクで答える'; $('vnum').setAttribute('aria-pressed', numMode); $('vnum').textContent = numMode ? '数字キーボード：オン' : '数字キーボード'; }
 $('vnum').addEventListener('click', () => { setNum(!numMode); const v = $('vin'); try { v.blur(); v.focus(); } catch (e) {} });
@@ -897,7 +898,7 @@ function judge(timeout){
   const p = Q[i], ms = (runSettings.voiceAns && typed && heardAt ? Math.min(heardAt + 1100, performance.now()) : performance.now()) - t0, val = typed === '' ? null : +typed, ok = val === p.ans;
   learn(p, ok, ms, timeout);
   const V = runSettings, my = i, rid = runId;
-  listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; markRec(); $('qtext').classList.remove('veil');
+  listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); $('qtext').classList.remove('veil');
   const adv = () => { if (waiting && rid === runId && my === i && log.length === i + 1 && !$('quiz').hidden) { i++; next(); } };
   log.push({...p, you: val, ok, ms});
   if (V.voiceAns && !manual && !ok && val !== null) { missAt = i; paintMiss(); }
