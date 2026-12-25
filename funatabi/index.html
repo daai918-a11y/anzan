@@ -48,6 +48,7 @@ summary{cursor:pointer;font-weight:700;font-size:22px;min-height:56px;padding:12
 #tap{cursor:pointer;border-radius:16px}#tap:focus-visible{outline:5px solid #f2a900}#play.big #say{font-size:clamp(36px,7.4vw,62px);line-height:1.45}
 body.night{background:#050b12;color:#d8c9a8}body.night header{display:none}body.night #play{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
 #note:not(:empty){border:3px solid var(--red);border-radius:12px;padding:10px 14px;margin:12px 0}
+#who button{font-size:18px}
 #play .row button{min-height:92px;font-size:clamp(20px,4vw,28px)}
 #pen{width:min(640px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:12px auto auto;padding:18px;border:3px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
 #pen::backdrop{background:#000a}
@@ -72,7 +73,7 @@ body.night #pen{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
 <button id="start">はじめる</button>
 <button id="cont" hidden style="width:100%;min-height:92px;font-size:28px;margin-bottom:14px"></button>
 <p style="margin:0">一度押すと、最後まで自動で進みます。</p>
-<h2>どなたが聞きますか</h2><div class="two" id="who" style="margin:8px 0 18px"></div>
+<h2>どなたが聞きますか</h2><div class="row" id="who"></div>
 <div id="notes"><h2>気になったことメモ</h2>
 <button id="new" class="wide">メモを書く</button>
 <ul id="nl"></ul>
@@ -81,10 +82,12 @@ body.night #pen{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
 <p id="where"><small id="saved"></small></p></div>
 <h2>長さ</h2><div class="row" id="len"></div>
 <div id="memo" hidden><h2>ご家族へ：確かめてほしいこと</h2><ul id="ml"></ul><button id="clr">確かめたので消す</button></div>
-<p style="margin:18px 0 0"><small>船の中の様子は、想像で書いたものです。設備や手伝いは、船会社に確かめてください。第7版。男性の声：Kokoro-82M（Apache 2.0、学習データの一部は Koniwa、CC BY 3.0）</small></p>
+<p style="margin:18px 0 0"><small>設備や行事は、家族が調べた情報をもとにしています。香りや気持ちの描写は想像です。変わることがあるので、船の人に確かめてください。第8版。男性の声：Kokoro-82M（Apache 2.0、学習データの一部は Koniwa、CC BY 3.0）。クルーの2人は架空の人物です。声は、フィリピン英語の特徴に近づけた合成音声です。</small></p>
+<details id="know"><summary>船で知っておくこと 11</summary><ol style="padding-left:1.6em"><li style="margin-bottom:10px">客室の外にも、バリアフリーのトイレがあります。場所は船内のマップで確かめます。</li><li style="margin-bottom:10px">外のデッキへ出る所には、スロープのある出口と、ない出口があります。出やすい所を、先に確かめます。</li><li style="margin-bottom:10px">船内のドアは、自動で開く所が多いです。</li><li style="margin-bottom:10px">客室のバスルームの入口には、10センチほどの段差があります。</li><li style="margin-bottom:10px">夕食は二日間とも予約制です。行けなくなったら、ビュッフェレストランで食べられます。</li><li style="margin-bottom:10px">船が動く前に、船の人がドラを鳴らして回ります。大きな音です。</li><li style="margin-bottom:10px">出港のとき、大さん橋の見送りの人に、手を振れます。</li><li style="margin-bottom:10px">初日の避難訓練は、全員参加です。</li><li style="margin-bottom:10px">初日は、疲れやすい人は少し眠ります。元気な人は、Wi-Fi、荷物の片づけ、お茶の順に進めます。</li><li style="margin-bottom:10px">出港は17時。デッキでパーティーがあり、飲み物が出ます。30分ほどでベイブリッジを通ります。</li><li style="margin-bottom:10px">イベントは、Wi-Fiにつないで予約します。先着順です。おすすめは船内の美術鑑賞です。</li></ol><p><small>家族が調べた情報です。変わることがあるので、乗ってから船の人に確かめてください。</small></p></details>
 <details id="give"><summary>家族に配る・使い方</summary>
 <button id="g1" class="wide" style="white-space:normal">聞く人にアプリを送る</button>
 <button id="g2" class="wide" style="white-space:normal;margin-top:12px">付き添う人にアプリを送る</button>
+<button id="g3" class="wide" style="white-space:normal;margin-top:12px">英語の練習版を送る</button>
 <p><b>受け取った人の使い方</b></p><ol style="padding-left:1.4em"><li>届いたリンクを、Safariで開きます。</li><li>共有のボタンから「ホーム画面に追加」を選びます。</li><li>追加した船の絵を、電波のある所で一度開きます。そのあとは、電波がなくても開ける作りです。</li><li>声が出ないときは、消音を切り、音量を上げます。</li></ol>
 <p>リンクを知っている人なら、誰でも開けます。メモは、書いた人の端末だけに残ります。</p></details>
 <details id="set"><summary>設定</summary>
@@ -117,34 +120,41 @@ const $=i=>document.getElementById(i);
 const S1=[
 ["はじめに",[["こんにちは。これから、船旅の予行演習をしましょう。",1],["楽な姿勢で、聞いているだけで大丈夫です。",2],["景色が浮かばなくても、かまいません。",2],["いつもどおりの、楽な呼吸を続けてください。",6]]],
 ["港に着く",[["旅の始まりの日。横浜の港に着きました。",3],["海からの風が、ほおにあたります。",4],["今日は、家族がいっしょです。",3],["急ぐことはありません。家族といっしょに、ゆっくり進みます。",4],["係の人に、よろしくお願いします、と声をかけます。",5]]],
-["船に入る",[["船の中に入りました。外よりも、暖かく感じます。",4],["人の話し声が、やわらかく聞こえます。",4],["エレベーターを待ちます。混んでいたら、次を待てば大丈夫です。",4],["部屋に着きました。上着を脱いで、ひと休みします。",6]]],
-["船が出る",[["いよいよ、出港です。汽笛が鳴ります。",6],["足もとから、かすかな振動が伝わってきます。",5],["港が、少しずつ遠ざかります。",4],["海の風は冷たいので、ひざかけをかけましょう。",4],["心の中で、行ってきます、と言ってみましょう。",6]]],
-["家族と夕食",[["夕食の時間です。家族が、同じテーブルに集まりました。",4],["温かい料理の、いい香りがします。",4],["いちばん好きな料理は、何でしょうか。",8],["その話を、家族に聞かせてあげてください。",6],["疲れたら、早めに部屋へ戻っても大丈夫です。",4]]],
-["船の夜",[["夜になりました。部屋は静かです。",4],["船が、ゆっくり揺れることがあります。",4],["立つときは、ひとりで立たず、家族に声をかけます。",4],["布団の重みと、暖かさを感じます。",6],["今日も、いい一日でした。",5]]],
+["船に入る",[["船の中に入りました。外よりも、暖かく感じます。",4],["船のドアは、自動で開く所が多いです。急に開いても、大丈夫です。",4],["エレベーターを待ちます。混んでいたら、次を待てば大丈夫です。",4],["部屋に着きました。上着を脱いで、ひと休みします。",5],["バスルームの入口には、10センチほどの段差があります。足もとに気をつけましょう。",5]]],
+["船が出る",[["船が動く前に、船の人が、ドラを鳴らして回ります。",6],["けっこう大きな音です。出港の合図なので、心配いりません。",4],["デッキでは、パーティーが開かれています。シャンパンや、ソフトドリンクがあります。",4],["午後5時、いよいよ出港です。汽笛が鳴ります。",6],["大さん橋で、見送りの人たちが、手を振っています。",4],["手を振って、声に出して言ってみましょう。行ってきます。",8],["海の風は冷たいので、ひざかけをかけましょう。",4],["日が暮れて、みなとみらいの街に、明かりがともります。",5],["出港から30分ほどで、ベイブリッジを通ります。",6]]],
+["家族と夕食",[["予約した時間になりました。家族と、レストランへ行きます。",4],["温かい料理の、いい香りがします。",4],["いちばん好きな料理は、何でしょうか。",8],["その話を、家族に聞かせてあげてください。",6],["体の調子がよくない日は、予約の時間に行けなくても大丈夫です。",4],["ビュッフェレストランで、食べられます。",4]]],
+["船の夜",[["夜になりました。部屋は静かです。",4],["船が、ゆっくり揺れることがあります。",4],["立つときは、ひとりで立たず、家族に声をかけます。",4],["バスルームの段差も、いっしょに越えましょう。",4],["布団の重みと、暖かさを感じます。",6],["今日も、いい一日でした。",5]]],
 ["海の朝",[["朝になりました。おはようございます。",3],["温かい飲み物を、ひと口いただきます。",5],["今日は、何をして過ごしましょうか。",8],["何もしないで、海の音を聞くのも、いいものです。",7]]],
 ["船を降りる",[["旅の終わりの日。横浜に帰ってきました。",6],["忘れ物がないか、家族といっしょに確かめます。",4],["混んでいるときは、座って待ちましょう。",4],["お世話になりました、と係の人に伝えます。",4],["楽しかったことを、ひとつ思い浮かべましょう。",8]]],
 ["おわりに",[["これで、予行演習はおわりです。",2],["気になったことがあれば、家族に話してください。",3],["旅の日を、楽しみに待ちましょう。",2]]],
-["思い出の時間",[["海を見ながら、昔の話をしましょう。",3],["声に出しても、心の中だけでも、かまいません。",3],["若いころ、外国で暮らし始めた日は、どんな一日でしたか。",20],["その町の朝は、どんな音や、匂いがしましたか。",18],["思い出したことを、ゆっくり味わいましょう。",8]]]];
+["思い出の時間",[["海を見ながら、昔の話をしましょう。",3],["声に出しても、心の中だけでも、かまいません。",3],["若いころ、外国で暮らし始めた日は、どんな一日でしたか。",20],["その町の朝は、どんな音や、匂いがしましたか。",18],["思い出したことを、ゆっくり味わいましょう。",8]]],
+["部屋でひと休み",[["初日は、がんばりすぎなくて大丈夫です。",3],["ベッドに横になって、少し眠っておきましょう。",5],["体の重さを、ベッドにあずけます。",7],["元気が出たら、ビュッフェレストランで、お茶を飲みましょう。",5]]],
+["避難訓練",[["出港の前に、避難訓練があります。全員が参加する、大切な行事です。",4],["案内にしたがって、家族といっしょに、決められた場所へ行きます。",4],["人が多いので、あわてずに進みます。",4],["わからないことは、係の人に聞けば大丈夫です。",4]]]];
 // 付き添う人のための文章。場面の名前と順番は、聞く人の版とそろえる
 const S2=[
 ["はじめに",[["こんにちは。付き添う人のための、船旅の予行演習です。",2],["自分ならどう動くかを、考えながら聞いてください。",3],["完璧でなくて、大丈夫です。",4]]],
 ["港に着く",[["港に着きました。まず、座って休める場所を探します。",4],["進む速さは、相手に合わせます。",4],["動きだす前に、行きますよ、と声をかけます。",5],["段差や坂が心配なら、係の人に早めに頼みます。",4],["荷物を持つ人と、付き添う人を、家族で分けます。",5]]],
-["船に入る",[["船の入口です。足もとの段差を、確かめます。",4],["エレベーターが混んでいたら、次を待ちます。",4],["部屋に着いたら、トイレまでの通り道を、いっしょに確かめます。",5],["じゃまになる荷物は、壁ぎわに寄せます。",4],["自分も座って、ひと休みします。",6]]],
-["船が出る",[["いよいよ、出港です。汽笛が鳴ります。",6],["外は風があります。上着と、ひざかけを用意します。",4],["寒くないですか、と、ひとこと聞きます。",5],["揺れるときは、手すりの近くで過ごします。",4],["写真を撮るより先に、景色をいっしょに眺めます。",7]]],
-["家族と夕食",[["夕食の時間です。動きやすい席があるか、聞いてみます。",4],["食べられないものは、注文の前に伝えます。",4],["薬を飲む時間を、確かめます。",4],["疲れた様子なら、早めに部屋へ戻ります。",4],["自分の食事も、ゆっくり味わいます。",6]]],
+["船に入る",[["船の入口です。足もとの段差を、確かめます。",4],["船内のドアは、自動で開く所が多いです。前に立つ前に、ひと声かけます。",4],["エレベーターが混んでいたら、次を待ちます。",4],["部屋に着いたら、バスルームの入口を確かめます。10センチほどの段差があります。",5],["段差の前で止まって、声をかける。それを、頭の中でやってみましょう。",7],["バリアフリーのトイレの場所を、船内のマップで確かめます。",5]]],
+["船が出る",[["船が動く前に、船の人が、ドラを鳴らして回ります。",6],["大きな音なので、鳴る前に、ひとこと伝えておきます。",4],["デッキへは、スロープのある出口から出ます。段差のある出口もあるので、先に確かめます。",5],["上着と、ひざかけを用意します。寒くないですか。と、聞きます。",4],["デッキのパーティーで、飲み物を受け取ります。",4],["午後5時、いよいよ出港です。汽笛が鳴ります。",6],["大さん橋の見送りの人たちに、いっしょに手を振ります。行ってきます。",7],["出港から30分ほどで、ベイブリッジを通ります。",4],["そのころには、街の明かりが、きれいに見えてきます。",6]]],
+["家族と夕食",[["夕食は、二日間とも予約制です。時間を確かめて、早めに部屋を出ます。",4],["食べられないものは、注文の前に伝えます。",4],["薬を飲む時間を、確かめます。",4],["体の調子が悪いときは、ビュッフェレストランに変えます。",4],["自分の食事も、ゆっくり味わいます。",6]]],
 ["船の夜",[["夜になりました。足もとの明かりを、確かめます。",4],["夜中に起きるときは声をかけてね、と伝えておきます。",5],["夜の付き添いは、家族で交代します。",4],["自分も、しっかり休みます。",6]]],
 ["海の朝",[["朝になりました。おはようございます、と声をかけます。",4],["よく眠れたか、いつもと違う様子がないかを見ます。",5],["心配なときは、早めに船の人へ知らせます。",4],["今日の予定は、ひとつあれば十分です。",7]]],
 ["船を降りる",[["旅の終わりの日。横浜に帰ってきました。",6],["薬と、引き出しの中の忘れ物を確かめます。",4],["降りる順番を係の人に聞いて、座って待ちます。",4],["お世話になりました、と伝えます。",4],["いっしょに来てよかったことを、ひとつ思い浮かべましょう。",8]]],
 ["おわりに",[["これで、予行演習はおわりです。",2],["気になったことは、メモして家族に送りましょう。",3],["ひとりで抱えず、みんなで分け合いましょう。",3]]],
-["思い出の時間",[["海を見ながら、昔の話を聞いてみましょう。",3],["若いころの、いちばんの思い出は何ですか、と聞いてみます。",10],["すぐに答えが出なくても、ゆっくり待ちます。",10],["まちがいを直すより、話の続きを聞きます。",6],["聞けてよかった、と伝えましょう。",6]]]];
-const T={聞く人:S1,付き添う人:S2};let who="聞く人",S=S1;
-const L={短い:[0,1,2,3,8],ふつう:[0,1,2,3,4,5,8],全部:[0,1,2,3,4,9,5,6,7,8]},V={ゆっくり:.75,ふつう:.9,はやめ:1.05};
-const M={短い:"約3分",ふつう:"約5分",全部:"約8分"};
-const Q={段差や坂:"段差や坂で、どう進むか。手伝いを頼めるか",トイレ:"トイレとお風呂に、入れる広さと手すりがあるか",食事:"食べられないものを伝える方法。部屋で食べられるか",疲れ:"途中で休める場所と、部屋へ戻る道順",船の揺れ:"揺れたときの過ごし方。船酔いは、先に医師か薬剤師に相談",薬:"飲み薬の量と、手荷物に入れること",寒さ:"外に出るときの上着と、ひざかけ",人の多さ:"混む時間を避けて、乗り降りできるか"};
+["思い出の時間",[["海を見ながら、昔の話を聞いてみましょう。",3],["若いころの、いちばんの思い出は何ですか、と聞いてみます。",10],["すぐに答えが出なくても、ゆっくり待ちます。",10],["まちがいを直すより、話の続きを聞きます。",6],["聞けてよかった、と伝えましょう。",6]]],
+["部屋でひと休み",[["疲れやすい人には、少し眠ってもらいます。",4],["元気な人は、まず、ワイファイにつなぎます。",4],["つながったら、イベントを予約します。先着順なので、早めに申し込みます。",5],["おすすめは、船内の美術鑑賞です。",4],["スーツケースの中身を、クローゼットにしまいます。",4],["空のスーツケースは、ベッドの下に入れます。",4],["片づいたら、ビュッフェレストランで、お茶にしましょう。",5]]],
+["避難訓練",[["出港の前に、避難訓練があります。全員が、必ず参加します。",4],["集まる時間と場所を、先に確かめます。",4],["人が多いので、早めに部屋を出て、ゆっくり進みます。",4],["歩くのが心配なときは、参加のしかたを、係の人に聞いておきます。",4]]]];
+// クルーと英語で話す版。3つ目は話し手（g グレース、j ジョエル、you 答えの例）
+const S3=[["はじめに",[["船の人と、英語で話す練習です。",1.5],["フィリピン出身のクルーの、グレースさんと、ジョエルさんが話しかけます。",2],["聞き取れないときは、こう言えば大丈夫です。",1],["Sorry, could you say that again?",4,"you"],["間があいたら、声に出して答えてみましょう。",3]]],["港に着く",[["Good afternoon, ma'am, sir! Welcome aboard! How many are you today?",1.2,"g"],["ようこそ。今日は何人ですか、と聞かれました。",8],["Hi! There are four of us.",2.5,"you"],["Do you need any assistance on the ramp?",1.2,"j"],["坂の所で、お手伝いは必要ですか、と聞かれました。",8],["Yes, please. Could you give us a hand?",2.5,"you"]]],["船に入る",[["Please be careful. This door opens automatically.",1.2,"j"],["ドアが自動で開くので、気をつけて、と教えてくれました。",8],["Oh, thanks for the heads-up!",2.5,"you"],["This is your cabin. Please watch your step. There is a step going to the bathroom.",1.2,"g"],["バスルームの入口に段差があります、と教えてくれました。",8],["Got it. Is there a restroom without a step?",2.5,"you"]]],["船が出る",[["船の人が、ドラを鳴らして回ります。",6],["Would you like champagne, or a soft drink?",1.2,"j"],["シャンパンか、ソフトドリンクはいかがですか、と聞かれました。",8],["A soft drink, please. What do you have?",2.5,"you"],["Are you cold? I can get a blanket for you.",1.2,"g"],["寒くないですか。毛布をお持ちします、と言ってくれました。",8],["That would be great. Thank you!",2.5,"you"],["午後5時、いよいよ出港です。汽笛が鳴ります。",6]]],["家族と夕食",[["Good evening! Do you have a reservation for tonight?",1.2,"g"],["今夜のご予約はありますか、と聞かれました。",8],["Yes, for four people, please.",2.5,"you"],["Is there any food that you cannot eat?",1.2,"j"],["食べられないものはありますか、と聞かれました。",8],["No, but could you make it less salty?",2.5,"you"]]],["船の夜",[["Do you need one more pillow for tonight?",1.2,"g"],["枕を、もう1つお持ちしますか、と聞かれました。",8],["Yes, please. And could you leave a light on?",2.5,"you"]]],["海の朝",[["Good morning! Did you sleep well?",1.2,"j"],["よく眠れましたか、と聞かれました。",8],["Like a log! How about you?",2.5,"you"]]],["船を降りる",[["旅の終わりの日。横浜に帰ってきました。",6],["Thank you for sailing with us. I hope to see you again!",1.2,"g"],["ご乗船ありがとうございました。またお会いしたいです、と言われました。",8],["We had a great time. Take care, Grace!",2.5,"you"]]],["おわりに",[["これで、英語の練習はおわりです。",1.5],["うまく言えなくても、笑顔とサンキューで伝わります。",2],["最後に、フィリピンの言葉で、お礼を言ってみましょう。サラマット。",5]]],["思い出の時間",[["I am from Cebu, in the Philippines. How about you? Where are you from?",1.2,"j"],["ぼくはフィリピンのセブ出身です。どちらからですか、と聞かれました。",8],["I'm from Yokohama. I'd love to visit Cebu someday.",2.5,"you"],["Did you ever live in another country?",1.2,"g"],["ほかの国に住んだことはありますか、と聞かれました。",8],["My father did, a long time ago. Ask him about it!",2.5,"you"]]],["部屋でひと休み",[["Is this your first time on this ship?",1.2,"j"],["この船は初めてですか、と聞かれました。",8],["Yes, it is. We're so excited!",2.5,"you"],["May I help you with the wifi?",1.2,"g"],["ワイファイのお手伝いをしましょうか、と聞かれました。",8],["Yes, please. How do I book an event?",2.5,"you"]]],["避難訓練",[["Excuse me. The safety drill will start soon. Do you know where to go?",1.2,"j"],["まもなく避難訓練です。集まる場所はわかりますか、と聞かれました。",8],["Not yet. Could you show us the way?",2.5,"you"]]]];
+const CREW={g:"グレースさん（クルー）",j:"ジョエルさん（クルー）",you:"答えの例"};
+const T={聞く人:S1,付き添う人:S2,英語で話す:S3};let who="聞く人",S=S1;
+const L={短い:[0,1,2,11,3,8],ふつう:[0,1,2,10,11,3,4,5,8],全部:[0,1,2,10,11,3,4,9,5,6,7,8]},V={ゆっくり:.75,ふつう:.9,はやめ:1.05};
+const MM={"聞く人": {"短い": "約4分", "ふつう": "約7分", "全部": "約10分"}, "付き添う人": {"短い": "約5分", "ふつう": "約7分", "全部": "約10分"}, "英語で話す": {"短い": "約4分", "ふつう": "約6分", "全部": "約8分"}};
+const Q={段差や坂:"バスルームの段差（約10センチ）の越え方と、スロープのあるデッキ出口の場所",トイレ:"客室の外の、バリアフリーのトイレの場所。手すりがあるか",食事:"食べられないものを伝える方法。夕食の予約を、ビュッフェに変えるとき、連絡がいるか",疲れ:"途中で休める場所と、部屋へ戻る道順",船の揺れ:"揺れたときの過ごし方。船酔いは、先に医師か薬剤師に相談",薬:"飲み薬の量と、手荷物に入れること",寒さ:"外に出るときの上着と、ひざかけ",人の多さ:"混む時間を避けて、乗り降りできるか"};
 const Z={ふつう:"",大きい:"big"},N={ふつう:"",寝る前:"night"};
 const W={なし:0,小さめ:.5,大きめ:1};
 // 場面ごとの [波, エンジン]
-const SEA={はじめに:[.25,0],港に着く:[.4,0],船に入る:[.12,.03],船が出る:[.6,.08],家族と夕食:[.12,.03],思い出の時間:[.35,.02],船の夜:[.3,.02],海の朝:[.6,.04],船を降りる:[.35,.02],おわりに:[.3,0]};
+const SEA={はじめに:[.25,0],港に着く:[.4,0],船に入る:[.12,.03],部屋でひと休み:[.12,.03],避難訓練:[.12,.03],船が出る:[.5,.06],家族と夕食:[.12,.03],思い出の時間:[.35,.02],船の夜:[.3,.02],海の朝:[.6,.04],船を降りる:[.35,.02],おわりに:[.3,0]};
 let ac=null,seaG,humG,bed;
 const X={男性:"voice-k.json",端末の声:""};let vox="男性",clips=null,clipOf="";
 const G={短め:.6,ふつう:1,長め:1.7};
@@ -161,7 +171,7 @@ const read=t=>Y.reduce((s,[a,b])=>s.split(a).join(b),t);
 const showVoice=()=>{const v=voice();$("vbox").hidden=vox!=="端末の声"||voices().length<2;$("vo").textContent=v?`${v.name}（押すと次の声）`:""};
 function opts(){
  for(const [id,o,cur] of [["who",T,who],["vox",X,vox],["len",L,len],["speed",V,speed],["gap",G,gap],["wave",W,wave],["size",Z,size],["look",N,look]])
-  $(id).innerHTML=Object.keys(o).map(x=>`<button data-v="${x}" aria-pressed="${x===cur}">${x}${M[x]&&id==="len"?"<br>"+M[x]:""}</button>`).join("");
+  $(id).innerHTML=Object.keys(o).map(x=>`<button data-v="${x}" aria-pressed="${x===cur}">${x}${id==="len"?"<br>"+MM[who][x]:""}</button>`).join("");
 }
 function be(w){if(w!==who)at=null;who=w;S=T[w];cont()}
 function pick(e){const b=e.target.closest("button");if(!b)return;
@@ -179,6 +189,7 @@ function sea(){ // 波とエンジンの音を、その場で合成する
  humG=ac.createGain();humG.gain.value=0;humG.connect(bed);[58,87].forEach(h=>{const x=ac.createOscillator();x.type="triangle";x.frequency.value=h;x.connect(humG);x.start()})}catch(e){ac=null}}
 function hush(){ac?.close().catch(()=>{});ac=null}
 function horn(){if(!ac)return;const T=ac.currentTime+.3;[98,147,196].forEach(h=>{const o=ac.createOscillator(),g=ac.createGain(),q=ac.createBiquadFilter();o.type="sawtooth";o.frequency.value=h;q.type="lowpass";q.frequency.value=480;g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(.13,T+.5);g.gain.setTargetAtTime(.0001,T+2.4,.5);o.connect(q).connect(g).connect(bed);o.start(T);o.stop(T+5)})}
+function gong(){if(!ac)return;[.3,1.9,3.5].forEach(d=>[[110,.16,2.2],[163,.1,1.7],[227,.08,1.3],[311,.05,.9],[438,.03,.6]].forEach(([h,v,l])=>{const o=ac.createOscillator(),g=ac.createGain(),T=ac.currentTime+d;o.frequency.setValueAtTime(h*1.03,T);o.frequency.exponentialRampToValueAtTime(h,T+.3);g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(v,T+.02);g.gain.exponentialRampToValueAtTime(.0001,T+l);o.connect(g).connect(bed);o.start(T);o.stop(T+l+.1)}))}
 // 声が出ている間は、波を小さくする
 function mix(talking){if(!ac)return;const [a,b]=SEA[S[L[len][p]]?.[0]]||[.3,0],T=ac.currentTime,x=talking?.35:1;seaG.gain.setTargetAtTime(a*x,T,.7);humG.gain.setTargetAtTime(b*x,T,.7)}
 // 書き出しておいた声(VOICEPEAK)。文ごとの音声を、文そのものを見出しにして持つ
@@ -195,16 +206,16 @@ function halt(){run++;clearTimeout(timer);pl.onended=pl.onerror=null;pl.pause();
 function line(){
  halt();const me=run,list=L[len],sc=S[list[p]];
  if(!sc){at=null;store();return finish()}
- const [t,rest]=sc[1][k];mix(true);
- at=[len,p];store();$("count").textContent=`${list.length}場面のうち ${p+1}番目`;$("name").textContent=sc[0];$("say").textContent=t;
+ const [t,rest,by]=sc[1][k];mix(true);
+ at=[len,p];store();$("count").textContent=`${list.length}場面のうち ${p+1}番目`;$("name").textContent=by?CREW[by]:sc[0];$("say").textContent=t;$("say").lang=by?"en":"ja";
  let done=false;
- const go=()=>{if(done||me!==run)return;done=true;clearTimeout(timer);mix(false);if(k===0&&sc[0]==="船が出る"||k===0&&sc[0]==="船を降りる")horn();
+ const go=()=>{if(done||me!==run)return;done=true;clearTimeout(timer);mix(false);if(/汽笛が鳴ります|帰ってきました/.test(t))horn();if(/ドラを鳴らして/.test(t))gong();
   timer=setTimeout(()=>{if(me!==run)return;if(++k>=sc[1].length){k=0;p++}line()},rest*G[gap]*1000)};
  const silent=()=>{warn("声が出ていません。文字で進めます。音量と、日本語の声の設定を確かめてください。");timer=setTimeout(go,t.length*230)};
  let fell=false;const tts=()=>{if(me!==run||done||fell)return;fell=true;clearTimeout(timer);pl.onended=pl.onerror=null;
  if(!synth)return silent();
- utter=new SpeechSynthesisUtterance(read(t));
- utter.lang="ja-JP";utter.rate=V[speed];const v=voice();if(v)utter.voice=v;
+ utter=new SpeechSynthesisUtterance(by?t:read(t));
+ utter.lang=by?"en-US":"ja-JP";utter.rate=V[speed];const v=by?null:voice();if(v)utter.voice=v;
  let began=false;
  utter.onstart=()=>{began=true;clearTimeout(timer);warn("");timer=setTimeout(go,t.length*450+6000)};
  utter.onend=go;
@@ -281,12 +292,13 @@ $("send").onclick=()=>hand($("send"),letter());
 const URL6="https://daai918-a11y.github.io/anzan/funatabi/index.html";
 $("g1").onclick=()=>hand($("g1"),"船旅の音声ガイドです。開いて、赤い「はじめる」を押してください。\n"+URL6);
 $("g2").onclick=()=>hand($("g2"),"船旅の音声ガイド、付き添う人の版です。開いて、赤い「はじめる」を押してください。\n"+URL6+"#tsukisoi");
+$("g3").onclick=()=>hand($("g3"),"船旅の音声ガイド、クルーと英語で話す版です。開いて、赤い「はじめる」を押してください。\n"+URL6+"#eigo");
 $("copy").onclick=async()=>{const t=letter();
  try{await navigator.clipboard.writeText(t);$("copy").textContent="コピーしました"}catch(e){$("copy").textContent="コピーできませんでした"}
  setTimeout(()=>$("copy").textContent="全部コピーする",2500)};
 draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-function link6(){const w={"#tsukisoi":"付き添う人","#kiku":"聞く人"}[location.hash];if(w){be(w);store();opts()}}
+function link6(){const w={"#tsukisoi":"付き添う人","#kiku":"聞く人","#eigo":"英語で話す"}[location.hash];if(w){be(w);store();opts()}}
 addEventListener("hashchange",()=>{if($("play").hidden)link6()});
 link6();fetchVox();opts();cont();memo();showVoice();synth?.addEventListener?.("voiceschanged",showVoice);
 }
