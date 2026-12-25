@@ -72,14 +72,21 @@ body.night #pen{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
 <button id="start">はじめる</button>
 <button id="cont" hidden style="width:100%;min-height:92px;font-size:28px;margin-bottom:14px"></button>
 <p style="margin:0">一度押すと、最後まで自動で進みます。</p>
+<h2>どなたが聞きますか</h2><div class="two" id="who" style="margin:8px 0 18px"></div>
 <div id="notes"><h2>気になったことメモ</h2>
 <button id="new" class="wide">メモを書く</button>
 <ul id="nl"></ul>
+<button id="send" hidden class="wide" style="margin-bottom:12px">家族に送る</button>
 <button id="copy" hidden style="width:100%">全部コピーする</button>
 <p id="where"><small id="saved"></small></p></div>
 <h2>長さ</h2><div class="row" id="len"></div>
 <div id="memo" hidden><h2>ご家族へ：確かめてほしいこと</h2><ul id="ml"></ul><button id="clr">確かめたので消す</button></div>
-<p style="margin:18px 0 0"><small>船の中の様子は、想像で書いたものです。設備や手伝いは、船会社に確かめてください。</small></p>
+<p style="margin:18px 0 0"><small>船の中の様子は、想像で書いたものです。設備や手伝いは、船会社に確かめてください。第6版</small></p>
+<details id="give"><summary>家族に配る・使い方</summary>
+<button id="g1" class="wide" style="white-space:normal">聞く人にアプリを送る</button>
+<button id="g2" class="wide" style="white-space:normal;margin-top:12px">付き添う人にアプリを送る</button>
+<p><b>受け取った人の使い方</b></p><ol style="padding-left:1.4em"><li>届いたリンクを、Safariで開きます。</li><li>共有のボタンから「ホーム画面に追加」を選びます。</li><li>追加した船の絵を、電波のある所で一度開きます。そのあとは、電波がなくても開ける作りです。</li><li>声が出ないときは、消音を切り、音量を上げます。</li></ol>
+<p>リンクを知っている人なら、誰でも開けます。メモは、書いた人の端末だけに残ります。</p></details>
 <details id="set"><summary>設定</summary>
 <h2>声の速さ</h2><div class="row" id="speed"></div>
 <h2>間の長さ</h2><div class="row" id="gap"></div>
@@ -106,7 +113,7 @@ body.night #pen{--bg:#050b12;--ink:#d8c9a8;--line:#6d6450}
 {
 const $=i=>document.getElementById(i);
 // 場面の文章。[文, 読んだあとの間(秒)]
-const S=[
+const S1=[
 ["はじめに",[["こんにちは。これから、船旅の予行演習をしましょう。",1],["楽な姿勢で、聞いているだけで大丈夫です。",2],["景色が浮かばなくても、かまいません。",2],["いつもどおりの、楽な呼吸を続けてください。",6]]],
 ["港に着く",[["旅の始まりの日。横浜の港に着きました。",3],["海からの風が、ほおにあたります。",4],["今日は、家族がいっしょです。",3],["急ぐことはありません。家族といっしょに、ゆっくり進みます。",4],["係の人に、よろしくお願いします、と声をかけます。",5]]],
 ["船に入る",[["船の中に入りました。外よりも、暖かく感じます。",4],["人の話し声が、やわらかく聞こえます。",4],["エレベーターを待ちます。混んでいたら、次を待てば大丈夫です。",4],["部屋に着きました。上着を脱いで、ひと休みします。",6]]],
@@ -117,6 +124,19 @@ const S=[
 ["船を降りる",[["旅の終わりの日。横浜に帰ってきました。",6],["忘れ物がないか、家族といっしょに確かめます。",4],["混んでいるときは、座って待ちましょう。",4],["お世話になりました、と係の人に伝えます。",4],["楽しかったことを、ひとつ思い浮かべましょう。",8]]],
 ["おわりに",[["これで、予行演習はおわりです。",2],["気になったことがあれば、家族に話してください。",3],["旅の日を、楽しみに待ちましょう。",2]]],
 ["思い出の時間",[["海を見ながら、昔の話をしましょう。",3],["声に出しても、心の中だけでも、かまいません。",3],["若いころ、外国で暮らし始めた日は、どんな一日でしたか。",20],["その町の朝は、どんな音や、匂いがしましたか。",18],["思い出したことを、ゆっくり味わいましょう。",8]]]];
+// 付き添う人のための文章。場面の名前と順番は、聞く人の版とそろえる
+const S2=[
+["はじめに",[["こんにちは。付き添う人のための、船旅の予行演習です。",2],["自分ならどう動くかを、考えながら聞いてください。",3],["完璧でなくて、大丈夫です。",4]]],
+["港に着く",[["港に着きました。まず、座って休める場所を探します。",4],["進む速さは、相手に合わせます。",4],["動きだす前に、行きますよ、と声をかけます。",5],["段差や坂が心配なら、係の人に早めに頼みます。",4],["荷物を持つ人と、付き添う人を、家族で分けます。",5]]],
+["船に入る",[["船の入口です。足もとの段差を、確かめます。",4],["エレベーターが混んでいたら、次を待ちます。",4],["部屋に着いたら、トイレまでの通り道を、いっしょに確かめます。",5],["じゃまになる荷物は、壁ぎわに寄せます。",4],["自分も座って、ひと休みします。",6]]],
+["船が出る",[["いよいよ、出港です。汽笛が鳴ります。",6],["外は風があります。上着と、ひざかけを用意します。",4],["寒くないですか、と、ひとこと聞きます。",5],["揺れるときは、手すりの近くで過ごします。",4],["写真を撮るより先に、景色をいっしょに眺めます。",7]]],
+["家族と夕食",[["夕食の時間です。動きやすい席があるか、聞いてみます。",4],["食べられないものは、注文の前に伝えます。",4],["薬を飲む時間を、確かめます。",4],["疲れた様子なら、早めに部屋へ戻ります。",4],["自分の食事も、ゆっくり味わいます。",6]]],
+["船の夜",[["夜になりました。足もとの明かりを、確かめます。",4],["夜中に起きるときは声をかけてね、と伝えておきます。",5],["夜の付き添いは、家族で交代します。",4],["自分も、しっかり休みます。",6]]],
+["海の朝",[["朝になりました。おはようございます、と声をかけます。",4],["よく眠れたか、いつもと違う様子がないかを見ます。",5],["心配なときは、早めに船の人へ知らせます。",4],["今日の予定は、ひとつあれば十分です。",7]]],
+["船を降りる",[["旅の終わりの日。横浜に帰ってきました。",6],["薬と、引き出しの中の忘れ物を確かめます。",4],["降りる順番を係の人に聞いて、座って待ちます。",4],["お世話になりました、と伝えます。",4],["いっしょに来てよかったことを、ひとつ思い浮かべましょう。",8]]],
+["おわりに",[["これで、予行演習はおわりです。",2],["気になったことは、メモして家族に送りましょう。",3],["ひとりで抱えず、みんなで分け合いましょう。",3]]],
+["思い出の時間",[["海を見ながら、昔の話を聞いてみましょう。",3],["若いころの、いちばんの思い出は何ですか、と聞いてみます。",10],["すぐに答えが出なくても、ゆっくり待ちます。",10],["まちがいを直すより、話の続きを聞きます。",6],["聞けてよかった、と伝えましょう。",6]]]];
+const T={聞く人:S1,付き添う人:S2};let who="聞く人",S=S1;
 const L={短い:[0,1,2,3,8],ふつう:[0,1,2,3,4,5,8],全部:[0,1,2,3,4,9,5,6,7,8]},V={ゆっくり:.75,ふつう:.9,はやめ:1.05};
 const M={短い:"約3分",ふつう:"約5分",全部:"約8分"};
 const Q={段差や坂:"段差や坂で、どう進むか。手伝いを頼めるか",トイレ:"トイレとお風呂に、入れる広さと手すりがあるか",食事:"食べられないものを伝える方法。部屋で食べられるか",疲れ:"途中で休める場所と、部屋へ戻る道順",船の揺れ:"揺れたときの過ごし方。船酔いは、先に医師か薬剤師に相談",薬:"飲み薬の量と、手荷物に入れること",寒さ:"外に出るときの上着と、ひざかけ",人の多さ:"混む時間を避けて、乗り降りできるか"};
@@ -127,22 +147,23 @@ const SEA={はじめに:[.25,0],港に着く:[.4,0],船に入る:[.12,.03],船�
 let ac=null,seaG,humG,bed;
 const G={短め:.6,ふつう:1,長め:1.7};
 let len="短い",speed="ゆっくり",gap="ふつう",wave="小さめ",size="ふつう",look="ふつう",at=null,worry=[],vname="",run=0,p=0,k=0,paused=false,timer,lock,utter;
-try{const o=JSON.parse(localStorage.funatabi||"{}");if(L[o.len])len=o.len;if(V[o.speed])speed=o.speed;if(G[o.gap])gap=o.gap;vname=o.vname||"";if(o.wave in W)wave=o.wave;if(o.size in Z)size=o.size;if(o.look in N)look=o.look;if(o.at&&L[o.at[0]]?.length>o.at[1])at=o.at;if(Array.isArray(o.worry))worry=o.worry.filter(x=>Q[x])}catch(e){}
+try{const o=JSON.parse(localStorage.funatabi||"{}");if(L[o.len])len=o.len;if(V[o.speed])speed=o.speed;if(T[o.who]){who=o.who;S=T[who]}if(G[o.gap])gap=o.gap;vname=o.vname||"";if(o.wave in W)wave=o.wave;if(o.size in Z)size=o.size;if(o.look in N)look=o.look;if(o.at&&L[o.at[0]]?.length>o.at[1])at=o.at;if(Array.isArray(o.worry))worry=o.worry.filter(x=>Q[x])}catch(e){}
 const synth=window.speechSynthesis;
 const warn=t=>$("note").textContent=t;
 const voices=()=>(synth?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));
 const voice=()=>voices().find(v=>v.name===vname)||voices().find(v=>/enhanced|premium|拡張|プレミアム/i.test(v.name))||voices()[0];
-const store=()=>{try{localStorage.funatabi=JSON.stringify({len,speed,gap,wave,size,look,vname,at,worry})}catch(e){}};
+const store=()=>{try{localStorage.funatabi=JSON.stringify({who,len,speed,gap,wave,size,look,vname,at,worry})}catch(e){}};
 // 読みまちがえやすい言葉は、声に渡すときだけ読みがなにする
 const Y=[["飛鳥III","あすかスリー"],["今日","きょう"],["行ってきます","いってきます"],["何も","なにも"],["何を","なにを"],["係の人","かかりの人"],["脱いで","ぬいで"]];
 const read=t=>Y.reduce((s,[a,b])=>s.split(a).join(b),t);
 const showVoice=()=>{const v=voice();$("vbox").hidden=voices().length<2;$("vo").textContent=v?`${v.name}（押すと次の声）`:""};
 function opts(){
- for(const [id,o,cur] of [["len",L,len],["speed",V,speed],["gap",G,gap],["wave",W,wave],["size",Z,size],["look",N,look]])
+ for(const [id,o,cur] of [["who",T,who],["len",L,len],["speed",V,speed],["gap",G,gap],["wave",W,wave],["size",Z,size],["look",N,look]])
   $(id).innerHTML=Object.keys(o).map(x=>`<button data-v="${x}" aria-pressed="${x===cur}">${x}${M[x]&&id==="len"?"<br>"+M[x]:""}</button>`).join("");
 }
+function be(w){if(w!==who)at=null;who=w;S=T[w];cont()}
 function pick(e){const b=e.target.closest("button");if(!b)return;
- const i=e.currentTarget.id;if(i==="len")len=b.dataset.v;else if(i==="gap")gap=b.dataset.v;else if(i==="wave")wave=b.dataset.v;else if(i==="size")size=b.dataset.v;else if(i==="look")look=b.dataset.v;else speed=b.dataset.v;
+ const i=e.currentTarget.id;if(i==="who")be(b.dataset.v);else if(i==="len")len=b.dataset.v;else if(i==="gap")gap=b.dataset.v;else if(i==="wave")wave=b.dataset.v;else if(i==="size")size=b.dataset.v;else if(i==="look")look=b.dataset.v;else speed=b.dataset.v;
  store();opts()}
 async function awake(on){try{if(on)lock=await navigator.wakeLock?.request("screen");else{await lock?.release();lock=null}}catch(e){}}
 function sea(){ // 波とエンジンの音を、その場で合成する
@@ -184,7 +205,7 @@ function setPause(x){paused=x;$("pause").textContent=x?"続ける":"止める";i
 function cont(){const s=at&&at[1]>0&&S[L[at[0]][at[1]]];$("cont").hidden=!s;if(s)$("cont").textContent=`つづきから（${s[0]}）`}
 function begin(x){warn("");p=x;k=0;$("home").hidden=true;$("play").hidden=false;$("play").className=Z[size];document.body.className=N[look];awake(true);sea();setPause(false);$("play").scrollIntoView({block:"start"})}
 function marks(){$("worry").innerHTML=Object.keys(Q).map(x=>`<button data-w="${x}" aria-pressed="${worry.includes(x)}">${x}</button>`).join("")}
-function memo(){$("memo").hidden=!worry.length;$("ml").innerHTML=worry.map(x=>`<li>${Q[x]}</li>`).join("")}
+function memo(){$("memo").hidden=!worry.length;$("ml").innerHTML=worry.map(x=>`<li>${Q[x]}</li>`).join("");draw()}
 function finish(){halt();awake(false);const a=ac;ac=null;if(a){try{bed.gain.setTargetAtTime(0,a.currentTime,1)}catch(e){}setTimeout(()=>a.close().catch(()=>{}),4000)}
  document.body.className="";$("play").hidden=true;$("end").hidden=false;warn("");marks();scrollTo(0,0)}
 function home(m=""){document.body.className="";$("end").hidden=true;memo();cont();halt();hush();awake(false);$("play").hidden=true;$("home").hidden=false;warn(m);scrollTo(0,0)}
@@ -200,7 +221,7 @@ $("prev").onclick=()=>{p=Math.max(0,p-1);k=0;setPause(false)};
 $("again").onclick=()=>{k=0;setPause(false)};
 $("next").onclick=()=>{p++;k=0;setPause(false)};
 $("quit").onclick=()=>home();
-$("len").onclick=pick;$("speed").onclick=pick;$("gap").onclick=pick;$("wave").onclick=pick;$("size").onclick=pick;$("look").onclick=pick;
+$("who").onclick=pick;$("len").onclick=pick;$("speed").onclick=pick;$("gap").onclick=pick;$("wave").onclick=pick;$("size").onclick=pick;$("look").onclick=pick;
 $("vo").onclick=()=>{const l=voices();vname=l[(l.indexOf(voice())+1)%l.length].name;store();showVoice();synth.cancel();const u=new SpeechSynthesisUtterance("こんにちは。この声で、ご案内します。");u.lang="ja-JP";u.rate=V[speed];u.voice=voice();utter=u;setTimeout(()=>synth.speak(u),60)};
 document.addEventListener("visibilitychange",()=>{if($("play").hidden)return;if(document.hidden){if(!paused)setPause(true)}else awake(true)});
 // ---- 気になったことメモ。この端末の中だけに残す ----
@@ -216,7 +237,7 @@ function draw(){
   li.append(el("small","",when(m.at)+(m.scene?`　「${m.scene}」の場面`:"")+(m.done?"　確認ずみ":"")),el("p","",m.text));
   for(const [a,t] of [["done",m.done?"戻す":"確認した"],["edit","直す"],["del",ask===m.id?"本当に消す":"消す"]]){const b=el("button","",t);b.dataset.a=a;r.append(b)}
   li.append(r);return li}));
- $("copy").hidden=!live().length;
+ $("copy").hidden=!live().length&&!worry.length;$("send").hidden=$("copy").hidden||!navigator.share;
  $("saved").textContent="メモは、この端末の中だけに残ります。大事なものは、コピーして送ってください。"}
 function keep(){if(!put("funatabi-memo",list))warn("この端末に残せませんでした。メモをコピーしておいてください。");draw()}
 function pen(m,scene){ed=m||null;$("ph").textContent=m?"メモを直す":"気になったこと";
@@ -236,11 +257,23 @@ $("nl").onclick=e=>{const a=e.target.dataset.a,m=a&&list.find(x=>x.id===e.target
  if(a==="edit"){ask="";return pen(m)}
  if(a==="del"&&ask!==m.id){ask=m.id;return draw()}
  ask="";if(a==="del")list=list.filter(x=>x!==m);else m.done=!m.done;m.v=(m.v||0)+1;keep()};
-$("copy").onclick=async()=>{const t="船旅で気になったこと\n"+live().map(m=>`・${m.text}${m.scene?`（${m.scene}）`:""}${m.done?" 確認ずみ":""}`).join("\n");
+const letter=()=>"船旅で気になったこと\n"+[...worry.map(x=>`・${Q[x]}`),...live().map(m=>`・${m.text}${m.scene?`（${m.scene}）`:""}${m.done?" 確認ずみ":""}`)].join("\n");
+// 送る画面が使えない所では、コピーに切りかえる
+async function hand(b,t){const old=b.textContent;
+ if(navigator.share){try{return await navigator.share({text:t})}catch(e){if(e.name==="AbortError")return}}
+ try{await navigator.clipboard.writeText(t);b.textContent="コピーしました。貼って送れます"}catch(e){b.textContent="送れませんでした"}
+ setTimeout(()=>b.textContent=old,3000)}
+$("send").onclick=()=>hand($("send"),letter());
+const URL6="https://daai918-a11y.github.io/anzan/funatabi/index.html";
+$("g1").onclick=()=>hand($("g1"),"船旅の音声ガイドです。開いて、赤い「はじめる」を押してください。\n"+URL6);
+$("g2").onclick=()=>hand($("g2"),"船旅の音声ガイド、付き添う人の版です。開いて、赤い「はじめる」を押してください。\n"+URL6+"#tsukisoi");
+$("copy").onclick=async()=>{const t=letter();
  try{await navigator.clipboard.writeText(t);$("copy").textContent="コピーしました"}catch(e){$("copy").textContent="コピーできませんでした"}
  setTimeout(()=>$("copy").textContent="全部コピーする",2500)};
 draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-opts();cont();memo();showVoice();synth?.addEventListener?.("voiceschanged",showVoice);
+function link6(){const w={"#tsukisoi":"付き添う人","#kiku":"聞く人"}[location.hash];if(w){be(w);store();opts()}}
+addEventListener("hashchange",()=>{if($("play").hidden)link6()});
+link6();opts();cont();memo();showVoice();synth?.addEventListener?.("voiceschanged",showVoice);
 }
 </script></body></html>
