@@ -175,7 +175,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 15</p>
+  <p class="note">版 16</p>
 </section>
 
 <section id="quiz" hidden>
@@ -655,8 +655,18 @@ function askVoice(p){
   const V = runSettings, tk = ++askTk;
   listening = false; clearTimeout(vTimer);
   $('qtext').classList.toggle('veil', !!(V.speakQ && V.hideQ));
-  const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); heardAt = 0; listening = true; if (!typed) t0 = performance.now(); startLimit(); };
-  if (V.speakQ) { if (V.voiceAns) micPause(); speak(sayQ(p), partsQ(p)).then(() => { if (tk !== askTk) return; if (V.voiceAns) micResume(); arm(); }); } else arm();
+  const arm = () => { if (tk !== askTk || waiting) return; if (document.activeElement !== $('vin')) $('vin').value = ''; consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); heardAt = 0; armAt = performance.now(); listening = true; if (!typed) t0 = performance.now(); startLimit(); };
+  /* 版16: 自動マイクのときは、読み上げ中もマイクを閉じない。iPhoneでは、タップなしでマイクを開き直すと
+     断られることがあるため。読み上げ中に聞こえた言葉は使わず、読み終わった後の言葉だけを答えとして読む。 */
+  const keep = !!(V.voiceAns && V.autoMic && SR && V.keepMic !== false);
+  if (V.speakQ) {
+    if (V.voiceAns && !keep) micPause();
+    if (keep) { micMsg = '読み上げ中（聞き終わってから答えてください）'; paintMic(); }
+    speak(sayQ(p), partsQ(p)).then(() => { if (tk !== askTk) return;
+      if (V.voiceAns && !keep) micResume();
+      if (keep) { micMsg = ''; if (!recOn && recWant) recStart(); paintMic(); }
+      setTimeout(arm, keep ? 250 : 0); });
+  } else arm();
 }
 function doCmd(c){
   consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); clearTimeout(vTimer);
@@ -674,7 +684,13 @@ $('vgo').addEventListener('click', () => { if (waiting) key('E'); else if (typed
 for (const ev of ['input', 'change', 'keyup', 'compositionend']) $('vin').addEventListener(ev, vinCheck);
 $('vin').addEventListener('focus', () => { if (inFrame) setTimeout(() => { try { $('vin').scrollIntoView({block: 'center'}); } catch (e) {} }, 300); });
 setInterval(() => { if (listening && !waiting && !$('quiz').hidden) vinCheck(); }, 300);
-let heardAt = 0;
+let heardAt = 0, armAt = 0;
+/* 読み上げの声がマイクに入り、少し遅れて届いた分を答えと取り違えないようにする（版16） */
+function echoCut(tail){
+  const V = runSettings; if (!V || !V.speakQ || performance.now() - armAt > 2500) return tail;
+  const t = String(tail || ''); const m = t.match(/^.*(たす|足す|ひく|引く|かける|掛ける|かけ|わる|割る|[+＋×÷*\/])\s*[0-9０-９,，一二三四五六七八九十百千万〇零]*/);
+  return m ? t.slice(m[0].length) : t;
+}
 /* 答えを確定するまでの待ち時間。言い終わりが分からない間と、桁が足りない間は長めに待つ */
 function settleMs(n, fin){
   const a = Q[i].ans; if (n === a) return 600;
@@ -683,6 +699,7 @@ function settleMs(n, fin){
 function heard(tail, fromField, fin){
   if (waiting || !listening) return;
   if (manual && !fromField) return;
+  if (!fromField) { tail = echoCut(tail); if (!String(tail).trim()) return; }
   const r = parseSpoken(String(tail || ''));
   const raw = String(tail || '').trim();
   if (raw) $('micStat').textContent = '聞き取った言葉：' + raw.slice(-30) + (r.n == null && !r.cmd && !r.clear ? '（数字として読めませんでした）' : '');
@@ -902,7 +919,7 @@ function judge(timeout){
   const adv = () => { if (waiting && rid === runId && my === i && log.length === i + 1 && !$('quiz').hidden) { i++; next(); } };
   log.push({...p, you: val, ok, ms});
   if (V.voiceAns && !manual && !ok && val !== null) { missAt = i; paintMiss(); }
-  if (V.speakQ && V.voiceAns) micPause();
+  if (V.speakQ && V.voiceAns && !(V.autoMic && SR && V.keepMic !== false)) micPause();
   if (timeout === true && !V.voiceAns) setTimeout(() => { if (waiting && rid === runId && my === i && !$('quiz').hidden) { i++; next(); } }, 1800);
   if (ok) {
     $('fb').textContent = '正解'; $('fb').className = 'fb ok';
