@@ -125,6 +125,12 @@ th{font-weight:500;color:var(--sub);font-size:13px}
   </div>
   <p class="note">上の桁数の数を、小数にして出します。例：小数第1位で2桁なら 4.7。答えは「.」のキーで入れます。声では「よんてんなな」のように答えます。</p>
 
+  <h2>分数</h2>
+  <div class="chips" id="fracs">
+    <button class="chip sm" data-f="0">使わない</button><button class="chip sm" data-f="9">分母2〜9</button><button class="chip sm" data-f="20">分母2〜20</button>
+  </div>
+  <p class="note">選ぶと、上の演算で分数の問題が出ます（桁数・小数より優先）。答えは約分した形で、「/」のキーを使い「5/6」のように入れます。整数になる答えは整数で入れます。声では「ろくぶんのご」のように答えます。</p>
+
   <h2>問題数</h2>
   <div class="chips" id="counts">
     <button class="chip sm" data-n="10">10</button>
@@ -198,7 +204,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 20</p>
+  <p class="note">版 21</p>
 </section>
 
 <section id="quiz" hidden>
@@ -349,7 +355,7 @@ function speak(text, parts){
 }
 function stopSpeak(){ speakSeq++; stopClips(); try { speechSynthesis.cancel(); } catch (e) {} try { if (ttsNS) ttsNS.stop(); } catch (e) {} }
 const SAY = {'+':'たす','-':'ひく','*':'かける','/':'わる'};
-const sayQ = p => `${p.a} ${SAY[p.op]} ${p.b}`;
+const sayQ = p => p.frac ? `${sayNum(p.a)} ${SAY[p.op]} ${sayNum(p.b)}` : `${p.a} ${SAY[p.op]} ${p.b}`;
 
 /* ---------- VOICEPEAK の声（端末に読み込んだ部品をつないで再生。公開ファイルには含めない） ---------- */
 let actx = null, vpBuf = null, vpPlaying = [], vpFin = null, vpAudio = null, vpUrl = null, vpSeq = 0;
@@ -367,7 +373,7 @@ function idb(mode, fn){
   });
 }
 function sec4(x){ const o = [], k = Math.floor(x / 1000), h = Math.floor(x % 1000 / 100), t = Math.floor(x % 100 / 10), n = x % 10; if (k) o.push('k' + k); if (h) o.push('h' + h); if (t) o.push('t' + t); if (n) o.push('n' + n); return o; }
-function numParts(v){ if (!Number.isInteger(v)) return ['__x']; if (!v) return ['zero']; const o = [], a = Math.floor(v / 1e8), m = Math.floor(v % 1e8 / 1e4), r = v % 1e4; if (a) o.push(...sec4(a), 'oku'); if (m) o.push(...sec4(m), 'man'); o.push(...sec4(r)); return o; }
+function numParts(v){ if (typeof v !== 'number' || !Number.isInteger(v)) return ['__x']; if (!v) return ['zero']; const o = [], a = Math.floor(v / 1e8), m = Math.floor(v % 1e8 / 1e4), r = v % 1e4; if (a) o.push(...sec4(a), 'oku'); if (m) o.push(...sec4(m), 'man'); o.push(...sec4(r)); return o; }
 const partsQ = p => [...numParts(p.a), VP_OP[p.op], ...numParts(p.b)];
 function vpReady(parts){ return !!(S.vp && vpBuf && actx && parts && parts.length && parts.every(k => vpBuf[k])); }
 function stopClips(){
@@ -619,7 +625,17 @@ function parseDecimal(s){
   const R = m[2].replace(/[〇一二三四五六七八九]/g, c => '〇一二三四五六七八九'.indexOf(c));
   const n = parseFloat(L + '.' + R); return isFinite(n) ? {n} : null;
 }
+function parseFraction(s){
+  const t = String(s).normalize('NFKC').replace(/\s/g, '');
+  let m = t.match(/(\d+)\/(\d+)/); if (m) return {n: m[1] + '/' + m[2]};
+  m = t.match(/^(.*?)(?:ぶんの|分の)(.+)$/); if (!m) { const k = parseSpoken0(t); return k.n != null ? {n: String(k.n)} : k; }
+  const d = parseSpoken0(m[1]).n, n = parseSpoken0(m[2]).n; return d != null && n != null ? {n: n + '/' + d} : null;
+}
 function parseSpoken(s){
+  if (runSettings && runSettings.frac && !runSettings.trick && !/パス|わからない|分からない|もう一度|もういちど|終了|おわり/.test(s)) { const f = parseFraction(s); if (f && f.n != null) return f; }
+  return parseSpoken0(s);
+}
+function parseSpoken0(s){
   if (runSettings && runSettings.dec && !runSettings.trick && !/パス|わからない|分からない|もう一度|もういちど|終了|おわり/.test(s)) { const d = parseDecimal(s); if (d) return d; }
   s = s.normalize('NFKC').replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d)[:\-‐・\/](?=\d)/g, '$1').replace(/[、。,.!?]/g, ' ').trim();
   const flat = s.replace(/\s/g, '');
@@ -724,7 +740,7 @@ setInterval(() => { if (listening && !waiting && !$('quiz').hidden) vinCheck(); 
 let heardAt = 0, armAt = 0;
 /* 読み上げの声がマイクに入り、少し遅れて届いた分を答えと取り違えないようにする（版16） */
 function echoCut(tail){
-  const V = runSettings; if (!V || !V.speakQ || performance.now() - armAt > 2500) return tail;
+  const V = runSettings; if (!V || !V.speakQ || V.frac || performance.now() - armAt > 2500) return tail;
   const t = String(tail || ''); const m = t.match(/^.*(たす|足す|ひく|引く|かける|掛ける|かけ|わる|割る|[+＋×÷*\/])\s*[0-9０-９,，一二三四五六七八九十百千万〇零]*/);
   return m ? t.slice(m[0].length) : t;
 }
@@ -861,8 +877,12 @@ paintTricks();
 function paintDecs(){ for (const b of $('decs').children) b.setAttribute('aria-pressed', +b.dataset.d === (S.dec || 0)); }
 $('decs').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; S.dec = +b.dataset.d; paintDecs(); save(); });
 paintDecs();
+function paintFracs(){ for (const b of $('fracs').children) b.setAttribute('aria-pressed', +b.dataset.f === (S.frac || 0)); }
+$('fracs').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; S.frac = +b.dataset.f; paintFracs(); save(); });
+paintFracs();
 function label(s){
   if (s.trick && TRICKS[s.trick]) return 'インド式　' + TRICKS[s.trick].name;
+  if (s.frac) return `分数　${s.ops.map(o => SYM[o]).join('')}　分母2〜${s.frac}`;
   if (s.dec) return labelInt(s) + `　小数第${s.dec}位`;
   return labelInt(s);
 }
@@ -899,6 +919,21 @@ let Q = [], i = 0, typed = '', t0 = 0, tStart = 0, log = [], waiting = false, ti
 function show(id){ for (const s of ['setup','quiz','result']) $(s).hidden = s !== id; window.scrollTo(0,0); }
 
 /* 苦手を覚える：型（演算と桁の組み合わせ）ごとの成績と、間違えた問題 */
+/* 版21: 分数。答えは約分した「分子/分母」の文字で持ち、整数になるときは整数の文字にする */
+const gcd = (x, y) => { x = Math.abs(x); y = Math.abs(y); while (y) [x, y] = [y, x % y]; return x || 1; };
+const fstr = (n, d) => { const g = gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? String(n) : n + '/' + d; };
+function canonFrac(t){ const m = String(t).replace(/\s/g, '').match(/^(\d+)(?:\/(\d+))?$/); if (!m) return null; const d = m[2] ? +m[2] : 1; return d ? fstr(+m[1], d) : null; }
+function makeFrac(op, dmax){
+  const one = () => { const d = 2 + rnd(dmax - 1), n = 1 + rnd(d - 1), g = gcd(n, d); return [n / g, d / g]; };
+  for (let t = 0; t < 100; t++) {
+    let [an, ad] = one(), [bn, bd] = one();
+    if (op === '-' && an * bd <= bn * ad) { if (an * bd === bn * ad) continue; [an, ad, bn, bd] = [bn, bd, an, ad]; }
+    const ans = op === '+' ? fstr(an * bd + bn * ad, ad * bd) : op === '-' ? fstr(an * bd - bn * ad, ad * bd) : op === '*' ? fstr(an * bn, ad * bd) : fstr(an * bd, ad * bn);
+    return {op, a: an + '/' + ad, b: bn + '/' + bd, ans, frac: true};
+  }
+  return {op: '+', a: '1/2', b: '1/3', ans: '5/6', frac: true};
+}
+const sayNum = v => { const m = String(v).match(/^(\d+)\/(\d+)$/); return m ? `${m[2]}ぶんの${m[1]}` : String(v); };
 /* 整数の問題を小数にする。答えは割り切れる形のまま、桁の位置だけをずらすので誤差が出ない */
 function decify(p, d){
   const f = 10 ** d, fix = (x, n) => Number(x.toFixed(n));
@@ -907,7 +942,7 @@ function decify(p, d){
   const ans = p.op === '+' ? fix(a + b, d) : p.op === '-' ? fix(a - b, d) : fix(a * b, 2 * d);
   return {op: p.op, a, b, ans};
 }
-function setDotKey(on){ const k = $('pad').querySelector('[data-k="C"],[data-k="."]'); if (!k) return; k.dataset.k = on ? '.' : 'C'; k.textContent = on ? '.' : 'C'; k.setAttribute('aria-label', on ? '小数点' : '全部消す'); }
+function setDotKey(on){ const k = $('pad').querySelector('[data-k="C"],[data-k="."],[data-k="/"]'); if (!k) return; const c = on === true ? '.' : (on || 'C'); k.dataset.k = c; k.textContent = c; k.setAttribute('aria-label', c === '.' ? '小数点' : c === '/' ? '分数の線' : '全部消す'); }
 const tkey = p => p.op + String(p.a).length + 'x' + String(p.b).length;
 function learn(p, ok, ms, timeout){
   const W = store.get('anzan.weak', {}), k = tkey(p), x = W[k] || (W[k] = {n: 0, w: 0, ms: 0});
@@ -932,7 +967,7 @@ function buildQ(s){
   }
   const tot = types.reduce((a, t) => a + t.w, 0);
   const pick = () => { let r = Math.random() * tot; for (const t of types) { r -= t.w; if (r <= 0) return t; } return types[types.length - 1]; };
-  const inRange = q => s.ops.includes(q.op) && (() => { const la = String(q.a).length, lb = String(q.b).length;
+  const inRange = q => !q.frac && typeof q.a === 'number' && s.ops.includes(q.op) && (() => { const la = String(q.a).length, lb = String(q.b).length;
     return q.op === '/' ? true : la >= s.aMin && la <= s.aMax && lb >= s.bMin && lb <= s.bMax; })();
   const pool = store.get('anzan.wrongpool', []).filter(inRange).sort(() => Math.random() - .5).slice(0, Math.floor(s.n * 0.2));
   const out = pool.map(q => ({...q}));
@@ -966,7 +1001,7 @@ async function listenLoop(rid){
     for (let k = V.think; k > 0; k--) { $('lim').textContent = `考える ${k}秒`; await nap(1000); if (rid !== runId) return; }
     $('lim').textContent = ''; $('qtext').classList.remove('veil');
     $('fb').textContent = `答え ${fmt(p.ans)}`; $('fb').className = 'fb ok';
-    await speak('答えは ' + p.ans, ['kotaewa', ...numParts(p.ans)]); if (rid !== runId) return;
+    await speak('答えは ' + sayNum(p.ans), ['kotaewa', ...numParts(p.ans)]); if (rid !== runId) return;
     log.push({...p, you: null, ok: false, ms: V.think * 1000, listen: true});
     await nap(700);
   }
@@ -975,8 +1010,9 @@ async function listenLoop(rid){
 
 function start(list){
   runSettings = JSON.parse(JSON.stringify(S));
-  Q = list || (S.dec && !S.trick ? buildQ(S).map(p => decify(p, S.dec)) : buildQ(S));
-  setDotKey(!!(runSettings.dec && !runSettings.trick));
+  Q = list || (S.frac && !S.trick ? Array.from({length: S.n}, () => makeFrac(S.ops[rnd(S.ops.length)], S.frac))
+    : S.dec && !S.trick ? buildQ(S).map(p => decify(p, S.dec)) : buildQ(S));
+  setDotKey(runSettings.frac && !runSettings.trick ? '/' : runSettings.dec && !runSettings.trick ? '.' : '');
   i = 0; log = []; missAt = -1; paintMiss(); $('qn').textContent = Q.length;
   if (runSettings.listen) { runId++; show('quiz'); tStart = performance.now(); listenLoop(runId); }
   else { $('pad').hidden = false; show('quiz'); setupVoiceRun(); tStart = performance.now(); next(); }
@@ -994,6 +1030,7 @@ function next(){
 }
 function paintAns(){
   if (!typed) { $('ans').textContent = ''; return; }
+  if (String(typed).includes('/')) { $('ans').textContent = typed; return; }
   const [ip, fp] = String(typed).split('.');
   $('ans').textContent = fmt(+ip || 0) + (fp !== undefined ? '.' + fp : '');
 }
@@ -1002,13 +1039,14 @@ function key(k){
   if (k !== 'E') { manual = true; heardAt = 0; clearTimeout(vTimer); }
   if (/^\d$/.test(k)) { if (typed.length < 13) { typed = (typed === '0' ? '' : typed) + k; paintAns(); } }
   else if (k === '.') { if (!typed.includes('.')) { typed = (typed || '0') + '.'; paintAns(); } }
+  else if (k === '/') { if (typed && !typed.includes('/')) { typed += '/'; paintAns(); } }
   else if (k === 'B') { typed = typed.slice(0, -1); paintAns(); }
   else if (k === 'C') { typed = ''; paintAns(); }
   else if (k === 'E') { if (typed) judge(); }
 }
 function judge(timeout){
   clearLimit();
-  const p = Q[i], ms = (runSettings.voiceAns && typed && heardAt ? Math.min(heardAt + 1100, performance.now()) : performance.now()) - t0, val = typed === '' ? null : +typed, ok = val === p.ans;
+  const p = Q[i], ms = (runSettings.voiceAns && typed && heardAt ? Math.min(heardAt + 1100, performance.now()) : performance.now()) - t0, val = typed === '' ? null : p.frac ? canonFrac(typed) : +typed, ok = val !== null && val === p.ans;
   learn(p, ok, ms, timeout);
   const V = runSettings, my = i, rid = runId;
   listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); $('qtext').classList.remove('veil');
@@ -1024,7 +1062,7 @@ function judge(timeout){
   } else {
     $('fb').textContent = `${timeout === true ? '時間切れ' : '不正解'}　答え ${fmt(p.ans)}`; $('fb').className = 'fb ng';
     $('go').textContent = '次へ'; $('go').classList.add('next'); waiting = true;
-    const sp = V.speakQ ? speak('不正解。答えは ' + p.ans, ['fuseikai', 'kotaewa', ...numParts(p.ans)]) : Promise.resolve();
+    const sp = V.speakQ ? speak('不正解。答えは ' + sayNum(p.ans), ['fuseikai', 'kotaewa', ...numParts(p.ans)]) : Promise.resolve();
     if (V.voiceAns) sp.then(() => setTimeout(adv, V.speakQ ? 300 : 1800));
   }
 }
@@ -1051,7 +1089,7 @@ function toTasklog(set, n, ok, total, L){
   const day = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   const r = (a, b) => a === b ? `${a}桁` : `${a}〜${b}桁`;
   const dig = set.ops.length === 1 ? r(set.aMin, set.aMax) + SYM[set.ops[0]] + r(set.bMin, set.bMax) : set.ops.map(o => SYM[o]).join('') + ' ' + r(set.aMin, set.aMax) + '・' + r(set.bMin, set.bMax);
-  const title = (set.listen ? '暗算(聞く) ' : '暗算 ') + (set.trick && TRICKS[set.trick] ? 'インド式 ' + TRICKS[set.trick].name : dig + (set.dec ? ' 小数' : ''));
+  const title = (set.listen ? '暗算(聞く) ' : '暗算 ') + (set.trick && TRICKS[set.trick] ? 'インド式 ' + TRICKS[set.trick].name : (set.frac ? '分数 ' + set.ops.map(o => SYM[o]).join('') : dig + (set.dec ? ' 小数' : '')));
   const sumMs = L.reduce((x, l) => x + l.ms, 0);
   const memo = set.listen ? `聞くだけ ${n}問 考える時間${set.think}秒` : `${ok}/${n}問 正答率${Math.round(ok / n * 100)}% 平均${(sumMs / n / 1000).toFixed(1)}秒` + (set.limit ? ` 制限${set.limit}秒` : '');
   const est = Math.max(1, Math.round(total / 60000));
@@ -1085,7 +1123,7 @@ function finish(){
     return `<tr><td>${NAME[o]}</td><td>${c}/${L.length}</td><td>${Math.round(c / L.length * 100)}%</td><td>${sec(sum(L) / L.length)}</td></tr>`;
   }).join('');
   if (lis) $('rOps').innerHTML = '';
-  lastWrong = lis ? [] : log.filter(l => !l.ok).map(({op, a, b, ans}) => ({op, a, b, ans}));
+  lastWrong = lis ? [] : log.filter(l => !l.ok).map(({op, a, b, ans, frac}) => (frac ? {op, a, b, ans, frac} : {op, a, b, ans}));
   $('rWrongBox').hidden = !lastWrong.length; $('retry').hidden = !lastWrong.length;
   $('rWrong').innerHTML = lastWrong.length === 0 ? '' : log.filter(l => !l.ok).map(l =>
     `<li><span>${fmt(l.a)} ${SYM[l.op]} ${fmt(l.b)} = <b>${fmt(l.ans)}</b></span><span class="you">あなた ${l.you == null ? 'パス' : fmt(l.you)}</span></li>`).join('');
