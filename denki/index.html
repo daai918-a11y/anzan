@@ -2,10 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>電気の基礎クイズ</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="電気">
 <meta name="theme-color" content="#3a2d12">
@@ -17,7 +17,13 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#1d1810;--surface:#2a2318;--ink:#efe7d7;--muted:#b3a085;--line:#453a28;--accent:#d79455;--flag:#e3b35a;--good:#8ec77c;--bad:#ff8d7e}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.7;padding:20px 16px 48px}
+:root[data-size="l"]{font-size:19px}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.7;padding:20px 16px 48px}
+/* 解いている間は見出しを小さくして、問題と選択肢を広く見せる */
+body[data-view="quiz"] .head p,body[data-view="ear"] .head p,body[data-view="quiz"] .foot,body[data-view="ear"] .foot{display:none}
+body[data-view="quiz"] .head h1,body[data-view="ear"] .head h1{font-size:1.1rem}
+body[data-view="quiz"] .head,body[data-view="ear"] .head{border-bottom-width:1px;padding-bottom:6px}
+body[data-view="quiz"] main,body[data-view="ear"] main{gap:14px}
 main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.35}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -50,7 +56,22 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 .cat:hover{border-color:var(--accent)}
 .cat b{display:block;font-size:1.05rem}
 .cat small{color:var(--muted);font-size:.85rem}
-.cat span.n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.cat span.n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;white-space:nowrap;text-align:right;line-height:1.4}
+.cat>span:first-child{flex:1;min-width:0}
+.cat small{display:block}
+.cat .pg{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:8px;overflow:hidden}
+.cat .pg i{display:block;height:100%;width:0;background:var(--good)}
+.today{background:var(--ink);color:var(--bg);border-radius:6px;padding:14px 16px;margin-bottom:16px}
+.today p{margin:0;font-size:.9rem;font-variant-numeric:tabular-nums}
+.resume{display:block;width:100%;margin-top:12px;background:var(--flag);color:#2a1f0d;border:0;border-radius:6px;padding:12px 16px;font-weight:700;text-align:left}
+.resume small{display:block;font-weight:400;font-size:.85rem}
+details{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);transition:transform .15s}
+details[open] summary::before{transform:rotate(45deg)}
+details summary+.voice{margin-top:6px}
+.code{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;font-size:1rem;min-height:4.5em}
 .best{font-size:.9rem;color:var(--muted);margin:14px 0 0}
 .voice{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .voice h2{font-size:1.05rem}
@@ -59,6 +80,10 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 .file{display:inline-flex;align-items:center;border:1px solid var(--ink);border-radius:6px;padding:10px 16px;font-weight:700;cursor:pointer}
 </style>
 <section id="start">
+  <div class="today">
+    <p id="todayT"></p>
+    <button type="button" class="resume" id="resume" hidden>続きから始める<small id="resumeT"></small></button>
+  </div>
   <div class="set">
     <div class="pick" role="group" aria-label="遊び方">
       <span>遊び方</span>
@@ -83,23 +108,37 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
       <button type="button" id="th8" data-think="8" aria-pressed="true">8秒</button>
       <button type="button" id="th12" data-think="12" aria-pressed="false">12秒</button>
     </div>
+    <div class="pick" role="group" aria-label="解説も聞く" id="row-expl" hidden>
+      <span>解説も聞く</span>
+      <button type="button" id="ex1" data-expl="1" aria-pressed="false">聞く</button>
+      <button type="button" id="ex0" data-expl="0" aria-pressed="true">聞かない</button>
+    </div>
   </div>
   <div class="cats">
-    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>9分野からまんべんなく出題</small></span><span class="n" id="n-all"></span></button>
+    <button type="button" class="cat" id="cat-all" data-cat="all"><span><b>ぜんぶ混ぜる</b><small>10分野から、まだ解いていない問題やまちがえた問題を先に出します</small><span class="pg"><i id="pg-all"></i></span></span><span class="n" id="n-all"></span></button>
     <button type="button" class="cat" id="cat-weak" data-cat="weak" hidden style="border-left-color:var(--bad)"><span><b>苦手な問題</b><small>4択でまちがえた問題だけを解き直す。2回続けて正解すると外れます</small></span><span class="n" id="n-weak"></span></button>
     <button type="button" class="cat" id="cat-drill" data-cat="drill" style="border-left-color:var(--flag)"><span><b>計算ドリル</b><small>数字が毎回変わる計算。答えを覚えてしまうのを防ぎます</small></span><span class="n">無制限</span></button>
-    <button type="button" class="cat" id="cat-calc" data-cat="calc"><span><b>計算</b><small>オームの法則、電力、力率、三相、電圧降下、幹線</small></span><span class="n" id="n-calc"></span></button>
-    <button type="button" class="cat" id="cat-term" data-cat="term"><span><b>用語</b><small>説明に合う用語を答える</small></span><span class="n" id="n-term"></span></button>
-    <button type="button" class="cat" id="cat-form" data-cat="form"><span><b>公式</b><small>式の形と、記号の意味</small></span><span class="n" id="n-form"></span></button>
-    <button type="button" class="cat" id="cat-exam" data-cat="exam"><span><b>工事士の知識</b><small>遮断器、スイッチ、単相3線式など</small></span><span class="n" id="n-exam"></span></button>
-    <button type="button" class="cat" id="cat-law" data-cat="law"><span><b>法規・検査</b><small>絶縁抵抗、接地、検査の計器、電気工事士法</small></span><span class="n" id="n-law"></span></button>
-    <button type="button" class="cat" id="cat-work" data-cat="work"><span><b>施工</b><small>工事のしかた、支持点の間隔、電線の色、分岐回路</small></span><span class="n" id="n-work"></span></button>
-    <button type="button" class="cat" id="cat-tool" data-cat="tool"><span><b>器具・工具</b><small>工具、リングスリーブ、電線管、配線図の記号</small></span><span class="n" id="n-tool"></span></button>
-    <button type="button" class="cat" id="cat-fuku" data-cat="fuku"><span><b>複線図の考え方</b><small>白と黒のつなぎ方、3路・4路、表示灯、電線の本数</small></span><span class="n" id="n-fuku"></span></button>
-    <button type="button" class="cat" id="cat-unit" data-cat="unit"><span><b>単位と記号</b><small>量の名前、単位、記号を結びつける</small></span><span class="n" id="n-unit"></span></button>
+    <button type="button" class="cat" id="cat-calc" data-cat="calc"><span><b>計算</b><small>オームの法則、電力、力率、三相、電圧降下、幹線</small><span class="pg"><i id="pg-calc"></i></span></span><span class="n" id="n-calc"></span></button>
+    <button type="button" class="cat" id="cat-term" data-cat="term"><span><b>用語</b><small>説明に合う用語を答える</small><span class="pg"><i id="pg-term"></i></span></span><span class="n" id="n-term"></span></button>
+    <button type="button" class="cat" id="cat-form" data-cat="form"><span><b>公式</b><small>式の形と、記号の意味</small><span class="pg"><i id="pg-form"></i></span></span><span class="n" id="n-form"></span></button>
+    <button type="button" class="cat" id="cat-exam" data-cat="exam"><span><b>工事士の知識</b><small>遮断器、スイッチ、単相3線式など</small><span class="pg"><i id="pg-exam"></i></span></span><span class="n" id="n-exam"></span></button>
+    <button type="button" class="cat" id="cat-law" data-cat="law"><span><b>法規・検査</b><small>絶縁抵抗、接地、検査の計器、電気工事士法</small><span class="pg"><i id="pg-law"></i></span></span><span class="n" id="n-law"></span></button>
+    <button type="button" class="cat" id="cat-work" data-cat="work"><span><b>施工</b><small>工事のしかた、支持点の間隔、電線の色、分岐回路</small><span class="pg"><i id="pg-work"></i></span></span><span class="n" id="n-work"></span></button>
+    <button type="button" class="cat" id="cat-tool" data-cat="tool"><span><b>器具・工具</b><small>工具、リングスリーブ、電線管、配線図の記号</small><span class="pg"><i id="pg-tool"></i></span></span><span class="n" id="n-tool"></span></button>
+    <button type="button" class="cat" id="cat-fuku" data-cat="fuku"><span><b>複線図の考え方</b><small>白と黒のつなぎ方、3路・4路、表示灯、電線の本数</small><span class="pg"><i id="pg-fuku"></i></span></span><span class="n" id="n-fuku"></span></button>
+    <button type="button" class="cat" id="cat-kiki" data-cat="kiki"><span><b>電気機器・照明</b><small>電動機の同期速度と始動、漏電遮断器、照明</small><span class="pg"><i id="pg-kiki"></i></span></span><span class="n" id="n-kiki"></span></button>
+    <button type="button" class="cat" id="cat-unit" data-cat="unit"><span><b>単位と記号</b><small>量の名前、単位、記号を結びつける</small><span class="pg"><i id="pg-unit"></i></span></span><span class="n" id="n-unit"></span></button>
   </div>
   <p class="best" id="best"></p>
   <p class="best" id="drillWeak"></p>
+  <details id="more"><summary>設定(文字の大きさ・声・記録)</summary>
+  <div class="voice">
+    <h2>文字の大きさ</h2>
+    <div class="pick" role="group" aria-label="文字の大きさ">
+      <button type="button" data-size="m" aria-pressed="true">標準</button>
+      <button type="button" data-size="l" aria-pressed="false">大きい</button>
+    </div>
+  </div>
   <div class="voice">
     <h2>読み上げの声</h2>
     <p id="vpStat">声：端末の内蔵音声</p>
@@ -108,9 +147,21 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
       <button type="button" class="btn ghost" id="vpUse" aria-pressed="false" hidden>VOICEPEAKの声を使う</button>
       <button type="button" class="btn ghost" id="vpDel" hidden>声を消す</button>
     </div>
-    <p>声のファイル(denki_voice.json)は、Macで作ってこの端末に読み込みます。読み込んだ声はこの端末の中だけに保存されます。</p>
-    <p id="offStat"></p>
+    <p>声のファイル(denki_voice.json)は、Macで作ってこの端末に読み込みます。読み込んだ声はこの端末の中だけに保存されます。計算ドリルと解説は、内蔵音声で読みます。</p>
   </div>
+  <div class="voice">
+    <h2>記録の引っ越し</h2>
+    <p>別の端末に移すときや、ホーム画面のアイコンを入れ直すときに使います。「記録をコピー」を押し、新しいほうの下の欄に貼り付けて「記録を読み込む」を押します。</p>
+    <textarea id="bk" class="code" aria-label="記録の文字" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+    <div class="row">
+      <button type="button" class="btn ghost" id="bkOut">記録をコピー</button>
+      <button type="button" class="btn ghost" id="bkIn">記録を読み込む</button>
+    </div>
+    <p id="bkS" aria-live="polite"></p>
+    <p id="offStat"></p>
+    <p>版5</p>
+  </div>
+  </details>
 </section>
 
 <style>
@@ -131,6 +182,8 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 .fb.ok{border-color:var(--good)}.fb.ng{border-color:var(--bad)}
 .fb b{display:block}.fb p{margin:2px 0 0;font-size:.95rem}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.fb{scroll-margin-bottom:96px}
+.dock{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:8px}
 .btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:12px 20px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
 .btn.ghost[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
@@ -145,7 +198,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
   </div>
   <div class="opts" id="opts"></div>
   <div class="fb" id="fb" hidden><b id="fbh"></b><p id="fbt"></p></div>
-  <div class="row">
+  <div class="row dock">
     <button type="button" class="btn" id="next" hidden>次の問題へ</button>
     <button type="button" class="btn ghost" id="quit1">やめる</button>
   </div>
@@ -192,7 +245,8 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
     <ul class="rev" id="rev"></ul>
   </div>
   <div class="row">
-    <button type="button" class="btn" id="again">同じ分野でもう一度</button>
+    <button type="button" class="btn" id="rewrong" hidden>まちがえた問題だけもう一度</button>
+    <button type="button" class="btn ghost" id="again">同じ分野でもう一度</button>
     <button type="button" class="btn ghost" id="home">分野を選び直す</button>
   </div>
 </section>
@@ -200,7 +254,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--flag);outline-of
 <style>
 .foot{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
 </style>
-<p class="foot">計算問題は、オームの法則・電力・力率・三相・電圧降下の基本式から作りました。計算ドリルは開くたびに数字が変わり、まちがえやすい型ほど多く出ます。声のファイルはつかず、内蔵音声で読み上げます。複線図の考え方は、文字で答えられる決まりごとに絞っています。法規・施工・器具の数値(絶縁抵抗、接地抵抗、支持点の間隔、埋設の深さ、分岐回路の電線の太さなど)は、電気設備技術基準・解釈と電気工事士法・電気工事業法にもとづく一般的な値です。実際の施工・試験では、最新の法令と公式問題で確かめてください。√2は約1.41、√3は約1.73として計算しています。</p>
+<p class="foot">計算問題は、オームの法則・電力・力率・三相・電圧降下の基本式から作りました。計算ドリルは開くたびに数字が変わり、まちがえやすい型ほど多く出ます。ほかの分野は、まだ解いていない問題とまちがえた問題を先に出します。記録はこの端末の中だけに保存されます。複線図の考え方は、文字で答えられる決まりごとに絞っています。法規・施工・器具の数値(絶縁抵抗、接地抵抗、支持点の間隔、埋設の深さ、分岐回路の電線の太さなど)は、電気設備技術基準・解釈と電気工事士法・電気工事業法にもとづく一般的な値です。実際の施工・試験では、最新の法令と公式問題で確かめてください。√2は約1.41、√3は約1.73として計算しています。</p>
 
 </main>
 <script>
@@ -339,7 +393,7 @@ const LAW=[
 {q:"三相の電源で、相の順番を調べる計器はどれでしょうか?",a:"検相器",x:["検電器","絶縁抵抗計","照度計"],n:"検相器は、三相のR・S・Tの順番を確かめます。モーターの回る向きに関わります。",eq:"三相の相の順番を調べる計器は、何でしょうか?",ea:"検相器です。三相の順番を確かめます。"},
 {q:"低圧屋内配線の絶縁抵抗を測るとき、回路の電気はどうするでしょうか?",a:"切ってから測る",x:["入れたまま測る","半分だけ入れる","関係ない"],n:"絶縁抵抗計は電圧をかけて測るので、必ず電源を切ってから測ります。測定後は電荷を放電します。",eq:"絶縁抵抗を測るとき、回路の電気はどうするでしょうか?",ea:"切ってから測ります。絶縁抵抗計は電圧をかけるからです。"},
 {q:"使用中の低圧電路で、絶縁抵抗の測定が難しいとき、漏えい電流は何mA以下ならよいでしょうか?",a:"1mA以下",x:["0.1mA以下","10mA以下","100mA以下"],n:"電気を使いながら調べる場合、漏えい電流が1mA以下であれば、絶縁は良好とみなされます。",eq:"使用中の低圧電路で、漏えい電流は何mA以下ならよいでしょうか?",ea:"1ミリアンペア以下です。電気を使いながら調べる場合の目安です。"},
-{q:"引込口などに近い低圧幹線で、接地工事の種類はどれになるでしょうか?",a:"使う場所の電圧で決まる",x:["必ずA種","必ずB種","接地は不要"],n:"接地工事はA・B・C・D種に分かれ、電圧や用途で決まります。一般住宅の多くはD種です。",eq:"接地工事の種類は、何で決まるでしょうか?",ea:"使う場所の電圧や用途で決まります。一般住宅の多くはD種です。"},
+{q:"B種接地工事を施すのは、どこでしょうか?",a:"変圧器の低圧側の中性点など",x:["住宅のコンセントの接地極","照明器具の金属部分","300V以下の機器の金属製外箱"],n:"B種接地は、変圧器の中で高圧と低圧が混ざったときに、低圧側が危ない電圧にならないよう、変圧器の低圧側に施します。電柱の変圧器などが当たります。住宅の機器は、D種が中心です。",ea:"変圧器の低圧側の中性点などです。住宅の機器は、D種が中心です。"},
 {q:"300Vを超える低圧機器の金属製外箱には、何種の接地工事を施すでしょうか?",a:"C種接地工事",x:["A種接地工事","B種接地工事","D種接地工事"],n:"300V超の低圧はC種(10Ω以下)、300V以下はD種(100Ω以下)が原則です。",eq:"300Vを超える低圧機器の外箱には、何種の接地工事を施すでしょうか?",ea:"C種接地工事です。300ボルト以下はD種です。"},
 {q:"C種接地工事の接地抵抗は、原則何Ω以下でしょうか?",a:"10Ω以下",x:["100Ω以下","500Ω以下","1Ω以下"],n:"C種は原則10Ω以下です。漏電遮断器があれば500Ω以下まで緩和されます。",ea:"10オーム以下です。C種接地は、D種より厳しい値です。"},
 {q:"電気工事士法で、第二種電気工事士が作業できるのは、どの範囲でしょうか?",a:"一般用電気工作物",x:["高圧の自家用電気工作物","すべての電気工作物","発電所の設備"],n:"第二種は、一般住宅や小規模店舗などの一般用電気工作物の工事ができます。高圧を含む自家用は第一種の範囲です。",eq:"第二種電気工事士が作業できるのは、どの範囲でしょうか?",ea:"一般用電気工作物です。一般住宅や小規模店舗などです。"},
@@ -418,6 +472,20 @@ const FUKU=[
 {q:"引掛シーリングで、白い電線をつなぐ極はどちらでしょうか?",a:"Wまたは接地側と表示された極",x:["表示のない極","どちらでもよい","Lと表示された極"],n:"引掛シーリングやランプレセプタクルにも接地側の表示があり、白をつなぎます。レセプタクルでは受金ねじ部の端子が白です。",eq:"引掛シーリングで、白い電線はどちらの極につなぐでしょうか?",ea:"ダブリュー、または接地側と表示された極です。"}
 ];
 
+// 電気機器・照明。電動機、漏電遮断器、照明
+const KIKI=[
+{q:"4極、60Hzの三相誘導電動機の同期速度は、毎分何回転でしょうか?",a:"1800 min⁻¹",x:["3600 min⁻¹","1500 min⁻¹","900 min⁻¹"],n:"同期速度は、120 掛ける 周波数 割る 極数 です。120 × 60 ÷ 4 = 1800 回転毎分。",ea:"毎分1800回転です。120掛ける60を、極数の4で割ります。"},
+{q:"4極、50Hzの三相誘導電動機の同期速度は、毎分何回転でしょうか?",a:"1500 min⁻¹",x:["1800 min⁻¹","3000 min⁻¹","750 min⁻¹"],n:"120 × 50 ÷ 4 = 1500 回転毎分。同じ電動機でも、東日本の50Hzでは西日本の60Hzより遅く回ります。",ea:"毎分1500回転です。120掛ける50を、4で割ります。"},
+{q:"6極、60Hzの三相誘導電動機の同期速度は、毎分何回転でしょうか?",a:"1200 min⁻¹",x:["1800 min⁻¹","1000 min⁻¹","3600 min⁻¹"],n:"120 × 60 ÷ 6 = 1200 回転毎分。極数が多いほど、ゆっくり回ります。",ea:"毎分1200回転です。120掛ける60を、6で割ります。"},
+{q:"三相誘導電動機の回る向きを逆にするには、どうするでしょうか?",a:"3本の電源線のうち2本を入れ替える",x:["3本とも順番に入れ替える","1本を外す","コンデンサを直列に入れる"],n:"3本のうち、どれか2本を入れ替えると、回る向きが逆になります。3本とも順に入れ替えると、向きは変わりません。",ea:"3本の電源線のうち、2本を入れ替えます。3本とも入れ替えると、向きは変わりません。"},
+{q:"三相誘導電動機のスターデルタ始動は、何のために行うでしょうか?",a:"始動電流を小さくするため",x:["回転を速くするため","力率を1にするため","回る向きを逆にするため"],n:"始動のときだけスター結線にして、電流を小さく抑えます。回り始めたらデルタ結線に切り替えます。",ea:"始動電流を小さくするためです。始動のときだけスター結線にして、回り始めたらデルタ結線に切り替えます。"},
+{q:"誘導電動機の実際の回転速度は、同期速度と比べてどうでしょうか?",a:"少し遅い",x:["少し速い","まったく同じ","ちょうど2倍"],n:"誘導電動機は、同期速度より少し遅れて回ります。この遅れの割合を、すべりと呼びます。",ea:"少し遅いです。この遅れの割合を、すべりと呼びます。"},
+{q:"電動機の力率を改善する進相コンデンサは、電動機とどうつなぐでしょうか?",a:"並列",x:["直列","接地線に入れる","電源の手前で直列"],n:"進相コンデンサは、電動機と並列につなぎます。電動機の電流の遅れを打ち消します。",ea:"並列につなぎます。"},
+{q:"三相電動機の銘板にある定格出力(kW)は、何を表すでしょうか?",a:"軸から取り出せる機械の動力",x:["電源から受け取る電力","皮相電力","無効電力"],n:"定格出力は、軸から取り出せる機械の動力です。電源から受け取る電力は、損失の分だけこれより大きくなります。",ea:"軸から取り出せる、機械の動力です。電源から受け取る電力は、損失の分だけこれより大きくなります。"},
+{q:"高感度高速形の漏電遮断器は、どんな性能でしょうか?",a:"定格感度電流30mA以下、動作時間0.1秒以内",x:["定格感度電流100mA以下、動作時間0.5秒以内","定格感度電流30mA以下、動作時間1秒以内","定格感度電流300mA以下、動作時間0.1秒以内"],n:"高感度形は定格感度電流30mA以下、高速形は動作時間0.1秒以内です。感電を防ぐために、住宅でよく使われます。",ea:"定格感度電流30ミリアンペア以下で、動作時間0.1秒以内です。"},
+{q:"蛍光灯と比べたLED照明の特長は、どれでしょうか?",a:"同じ明るさで消費電力が少ない",x:["寿命が短い","明るさの割に熱が多く効率が低い","点灯までに時間がかかる"],n:"LEDは、同じ明るさなら消費電力が少なく、寿命も長めです。すぐに点灯します。",ea:"同じ明るさで、消費電力が少ないことです。"}
+];
+
 // 単位と記号。量 → 単位 → 記号
 const UNITS=[
 {q:"電圧の単位は、何でしょうか?",a:"ボルト(V)",x:["アンペア(A)","オーム(Ω)","ワット(W)"],n:"電圧の単位はボルト、記号はVです。",ea:"ボルトです。記号はブイです。"},
@@ -434,7 +502,7 @@ const UNITS=[
 
 // 読み上げで読み間違えやすい語を、かなに直す
 const READ=[
-["V×I×cosθ","ブイ掛けるアイ掛けるコサインシータ"],["A種","エー種"],["B種","ビー種"],["C種","シー種"],["D種","ディー種"],["Y結線","ワイ結線"],["Δ結線","デルタ結線"],["VVF","ブイブイエフ"],["VVR","ブイブイアール"],["OW線","オーダブリュー線"],["IV線","アイブイ線"],["HIV線","エイチアイブイ線"],["EM-IE線","イーエムアイイー線"],["CD管","シーディー管"],["PF管","ピーエフ管"],["VE管","ブイイー管"],["WP","ダブリューピー"],["ET","イーティー"],["LK","エルケー"],["PSE","ピーエスイー"],["略号VE","ブイイー"],
+["min⁻¹","回転毎分"],["スターデルタ","スターデルタ"],["銘板","めいばん"],["すべり","すべり"],["定格感度電流","ていかくかんどでんりゅう"],["高感度高速形","こうかんどこうそくがた"],["4極","よんきょく"],["6極","ろっきょく"],["2極","にきょく"],["8極","はっきょく"],["極数","きょくすう"],["LED","エルイーディー"],["V×I×cosθ","ブイ掛けるアイ掛けるコサインシータ"],["A種","エー種"],["B種","ビー種"],["C種","シー種"],["D種","ディー種"],["Y結線","ワイ結線"],["Δ結線","デルタ結線"],["VVF","ブイブイエフ"],["VVR","ブイブイアール"],["OW線","オーダブリュー線"],["IV線","アイブイ線"],["HIV線","エイチアイブイ線"],["EM-IE線","イーエムアイイー線"],["CD管","シーディー管"],["PF管","ピーエフ管"],["VE管","ブイイー管"],["WP","ダブリューピー"],["ET","イーティー"],["LK","エルケー"],["PSE","ピーエスイー"],["略号VE","ブイイー"],
 ["√3","ルート3"],["√2","ルート2"],["cosθ","コサインシータ"],["θ","シータ"],
 ["kΩ","キロオーム"],["MΩ","メガオーム"],["Ω","オーム"],
 ["kWh","キロワットアワー"],["Wh","ワットアワー"],["kW","キロワット"],["VA","ボルトアンペア"],["var","バール"],["Hz","ヘルツ"],["μF","マイクロファラド"],
@@ -451,6 +519,17 @@ function sayify(s){
   return s.replace(/。+/g,"。").replace(/。？/g,"？");
 }
 function pad(n){return String(n).padStart(2,"0")}
+const LET={V:"ブイ",I:"アイ",R:"アール",P:"ピー",e:"イー"};
+const ABC={A:"エー",B:"ビー",C:"シー",D:"ディー",E:"イー",F:"エフ",G:"ジー",H:"エイチ",I:"アイ",J:"ジェー",K:"ケー",L:"エル",M:"エム",N:"エヌ",O:"オー",P:"ピー",Q:"キュー",R:"アール",S:"エス",T:"ティー",U:"ユー",V:"ブイ",W:"ダブリュー",X:"エックス",Y:"ワイ",Z:"ゼット",n:"エヌ"};
+const spell=v=>v.split("").map(c=>c==="²"?"じじょう":LET[c]+" ").join("").trim();
+function sayN(s){
+  s=s.replace(/≒/g,"およそ").replace(/(\d)²/g,"$1の2乗").replace(/[（(]([0-9.]+[×÷+−][0-9.×÷+−]+)[)）]/g,"、$1、");
+  s=s.replace(/(\d|√3)((?:[IR]²?)+)(?![A-Za-z])/g,(m,d,v)=>d+" "+spell(v));
+  s=s.replace(/(^|[^0-9A-Za-z.])((?:[VIRPe]²?)+)(?![A-Za-z])/g,(m,b,v)=>b+spell(v));
+  // 残りの記号(R・S・T、A種、E、ELなど)は、アルファベットの名前で読む
+  s=s.replace(/(^|[^0-9A-Za-z.])([A-Z]{1,3}|n)(?![A-Za-z])/g,(m,b,v)=>b+v.split("").map(c=>ABC[c]).join(""));
+  return sayify(s);
+}
 function buildAll(){
   const out=[];
   function addFact(f,i,c,pre,kind){const ea=f.ea||(f.a+"。"+f.n);out.push({id:pre+pad(i+1),c:c,kind:kind+(f.gpt?"(ChatGPT作成・要確認)":""),prompt:f.q,body:"",a:f.a,
@@ -466,6 +545,7 @@ function buildAll(){
   WORK.forEach(function(f,i){addFact(f,i,"work","w","施工")});
   TOOLS.forEach(function(f,i){addFact(f,i,"tool","k","器具・工具")});
   FUKU.forEach(function(f,i){addFact(f,i,"fuku","f","複線図")});
+  KIKI.forEach(function(f,i){addFact(f,i,"kiki","d","電気機器")});
   UNITS.forEach(function(f,i){addFact(f,i,"unit","u","単位と記号")});
   return out;
 }
@@ -478,12 +558,42 @@ const pick=(a,n)=>shuffle(a).slice(0,n);
 
 /* ---------- 設定(この端末だけに保存) ---------- */
 const SKEY="denki-quiz-set",BKEY="denki-quiz-best",WKEY="denki-quiz-weak";
-let S={mode:"quiz",len:10,read:0,think:8,vp:false};
+let S={mode:"quiz",len:10,read:0,think:8,vp:false,size:"m",expl:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
 // 苦手な問題:{問題ID:あと何回正解すれば外れるか}
 function loadWeak(){try{return JSON.parse(localStorage.getItem(WKEY))||{}}catch(e){return {}}}
 function saveWeak(w){try{localStorage.setItem(WKEY,JSON.stringify(w))}catch(e){}}
 function paintWeak(){const w=loadWeak(),n=ALL.filter(q=>w[q.id]).length;$("cat-weak").hidden=!n;$("n-weak").textContent=n+"問"}
+// 4択の記録:{問題ID:[直前の答えが正解なら1, 最後に答えた日(通し日数)]}
+const LKEY="denki-quiz-log",YKEY="denki-quiz-day",RKEY="denki-quiz-resume";
+const getJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},putJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const dayNo=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+const today=()=>dayNo(new Date());
+const BYID={};ALL.forEach(q=>BYID[q.id]=q);
+const Q=id=>BYID[id]||GEN[id];
+// まだ解いていない問題 → まちがえた問題 → 正解したのが古い問題 の順に先に出す
+function byNeed(a){const l=getJ(LKEY,{}),w=q=>!l[q.id]?-2:l[q.id][0]?l[q.id][1]:-1;return shuffle(a).sort((x,y)=>w(x)-w(y))}
+function record(q,ok){
+  const t=today(),d=getJ(YKEY,{});d[t]=(d[t]||0)+1;Object.keys(d).forEach(k=>{if(+k<t-400)delete d[k]});putJ(YKEY,d);
+  if(q.c==="drill")return;
+  const l=getJ(LKEY,{});l[q.id]=[ok?1:0,t];putJ(LKEY,l);
+}
+const CATS=["all","calc","term","form","exam","law","work","tool","fuku","kiki","unit"];
+const NAMES={all:"ぜんぶ混ぜる",weak:"苦手な問題",drill:"計算ドリル",calc:"計算",term:"用語",form:"公式",exam:"工事士の知識",law:"法規・検査",work:"施工",tool:"器具・工具",fuku:"複線図の考え方",kiki:"電気機器・照明",unit:"単位と記号"};
+function paintHome(){
+  const l=getJ(LKEY,{}),d=getJ(YKEY,{}),t=today();
+  CATS.forEach(c=>{
+    const p=ALL.filter(q=>c==="all"||q.c===c),k=p.filter(q=>l[q.id]&&l[q.id][0]).length;
+    $("pg-"+c).style.width=(k/p.length*100)+"%";$("n-"+c).textContent=k?k+" / "+p.length+"問":p.length+"問";
+  });
+  let run=0,x=d[t]?t:t-1;while(d[x]){run++;x--}
+  $("todayT").textContent=(d[t]?"今日は"+d[t]+"問答えました。":"今日はまだ答えていません。")+(run>1?run+"日続いています。":"");
+  const r=readResume();$("resume").hidden=!r;
+  if(r)$("resumeT").textContent=NAMES[r.cat]+"  "+(r.mode==="ear"?"耳で聞く":"4択")+"  "+(r.idx+1)+" / "+r.ids.length+"問めから";
+}
+function readResume(){const r=getJ(RKEY,null);return r&&Array.isArray(r.ids)&&NAMES[r.cat]&&r.idx<r.ids.length&&r.ids.every(i=>Q(i))?r:null}
+function keep(i){putJ(RKEY,{cat,mode:S.mode,ids:set.map(q=>q.id),idx:i,score,wrong,again:retry})}
+function drop(){try{localStorage.removeItem(RKEY)}catch(e){}}
 function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
 function loadBest(){try{return JSON.parse(localStorage.getItem(BKEY))||{}}catch(e){return {}}}
 function saveBest(b){try{localStorage.setItem(BKEY,JSON.stringify(b))}catch(e){}}
@@ -578,8 +688,8 @@ function wrongs(a,unit,extra){
   return c.slice(0,3);
 }
 const DKEY="denki-drill-stat";
-const DTYPES=["ohmI","ohmV","ohmR","pVI","pI2R","series","para","ac","kwh","three","drop"];
-const DNAME={ohmI:"電流を求める",ohmV:"電圧を求める",ohmR:"抵抗を求める",pVI:"電力 V×I",pI2R:"電力 I²R",series:"直列の電流",para:"並列の合成抵抗",ac:"力率と有効電力",kwh:"電力量",three:"三相電力",drop:"電圧降下"};
+const DTYPES=["ohmI","ohmV","ohmR","pVI","pI2R","series","para","ac","kwh","three","drop","sync"];
+const DNAME={ohmI:"電流を求める",ohmV:"電圧を求める",ohmR:"抵抗を求める",pVI:"電力 V×I",pI2R:"電力 I²R",series:"直列の電流",para:"並列の合成抵抗",ac:"力率と有効電力",kwh:"電力量",three:"三相電力",drop:"電圧降下",sync:"同期速度"};
 function loadDS(){try{return JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){return {}}}
 function saveDS(d){try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}}
 // まちがえた割合が高い型ほど、出やすくする(まだ解いていない型も出る)
@@ -608,10 +718,12 @@ function genOne(i){
   if(T==="kwh"){const P=rnd([500,800,1000,1200,1500,2000]),h=rnd([2,3,4,5,6,8]),E=P*h/1000;q=P+"Wの機器を"+h+"時間使ったときの電力量は何kWhでしょうか?";a=E;u="kWh";n=P+"W = "+(P/1000)+"kW、"+(P/1000)+" × "+h+" = "+fmt(E)+"kWh";ea=fmt(E)+"キロワットアワーです。"+(P/1000)+"キロワット掛ける"+h+"時間です。";ex=[P*h,P/h]}
   if(T==="three"){const V=rnd([200,400]),I=rnd([5,10,20]),pf=rnd([0.8,1]),P=Math.round(1.73*V*I*pf);q="線間電圧"+V+"V、線電流"+I+"A、力率"+pf+"の三相有効電力は、およそ何Wでしょうか?";a=P;u="W";n="P = √3 × V × I × cosθ = 1.73 × "+V+" × "+I+" × "+pf+" ≒ "+P+"W";ea="およそ"+P+"ワットです。ルート3に、"+V+"掛ける"+I+"掛ける"+pf+"を掛けます。";ex=[V*I*pf,3*V*I*pf]}
   if(T==="drop"){const I=rnd([10,20,30]),r=rnd([0.1,0.2,0.05]),e=2*I*r;q="単相2線式で、電線1本の抵抗が"+r+"Ω、電流が"+I+"Aのとき、電圧降下は何Vでしょうか?";a=e;u="V";n="単相2線式は2本分なので e = 2IR = 2 × "+I+" × "+r+" = "+fmt(e)+"V";ea=fmt(e)+"ボルトです。2掛ける"+I+"掛ける"+r+"です。";ex=[I*r,1.73*I*r]}
+  if(T==="sync"){const f=rnd([50,60]),pl=rnd([2,4,6,8]),N=120*f/pl;q=pl+"極、"+f+"Hzの三相誘導電動機の同期速度は、毎分何回転でしょうか?";a=N;u=" min⁻¹";n="同期速度は、120 掛ける 周波数 割る 極数 です。120 × "+f+" ÷ "+pl+" = "+N+" 回転毎分。";ea="毎分"+N+"回転です。120掛ける"+f+"を、"+pl+"で割ります。";ex=[60*f/pl,120*(f===50?60:50)/pl,240*f/pl]}
   const ans=fmt(a)+u,pool=wrongs(a,u,ex);
   return {id:"g"+i+"_"+Date.now(),t:T,c:"drill",kind:"計算ドリル（"+DNAME[T]+"）",prompt:q,body:"",a:ans,pool:pool,n:n,eprompt:q,ea:ea,sq:sayify(q),qlang:"ja",sa:sayify("答えは、"+ea),alang:"ja"};
 }
-function genDrill(n){const out=[];for(let i=0;i<n;i++)out.push(genOne(i));return out}
+const GEN={};
+function genDrill(n){const out=[];for(let i=0;i<n;i++){const q=genOne(i);GEN[q.id]=q;out.push(q)}return out}
 
 /* ---------- 出題 ---------- */
 function draw(cat,n){
@@ -620,16 +732,16 @@ function draw(cat,n){
   const pool=ALL.filter(q=>cat==="all"||(cat==="weak"?wk[q.id]:q.c===cat));
   if(cat==="weak"){if(!n||n>=pool.length)return shuffle(pool);return pick(pool,n)}
   if(!n||n>=pool.length)return shuffle(pool);
-  if(cat!=="all")return pick(pool,n);
-  const keys=["calc","term","form","exam","law","work","tool","fuku","unit"],by={};keys.forEach(k=>by[k]=[]);shuffle(pool).forEach(q=>by[q.c].push(q));
+  if(cat!=="all")return shuffle(byNeed(pool).slice(0,n));
+  const keys=CATS.slice(1),by={};keys.forEach(k=>by[k]=[]);byNeed(pool).reverse().forEach(q=>by[q.c].push(q));
   const out=[];let i=0;
   while(out.length<n&&keys.some(k=>by[k].length)){const k=keys[i%keys.length];if(by[k].length)out.push(by[k].pop());i++}
   return shuffle(out);
 }
-let cat="all",set=[],idx=0,score=0,wrong=[],tok=0,paused=false;
-function show(id){["start","quiz","ear","result"].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
+let cat="all",set=[],idx=0,score=0,wrong=[],tok=0,paused=false,retry=false;
+function show(id){["start","quiz","ear","result"].forEach(s=>$(s).hidden=s!==id);document.body.dataset.view=id;window.scrollTo(0,0)}
 function showBest(){
-  const b=loadBest(),names={all:"ぜんぶ",drill:"ドリル",calc:"計算",term:"用語",form:"公式",exam:"知識",law:"法規",work:"施工",tool:"器具",fuku:"複線図",unit:"単位"};
+  const b=loadBest(),names={all:"ぜんぶ",drill:"ドリル",calc:"計算",term:"用語",form:"公式",exam:"知識",law:"法規",work:"施工",tool:"器具",fuku:"複線図",kiki:"機器",unit:"単位"};
   const parts=Object.keys(names).filter(k=>b[k]!=null).map(k=>names[k]+" "+b[k]+"%");
   $("best").textContent=parts.length?"4択の最高正答率  "+parts.join(" / "):"";
 }
@@ -638,15 +750,20 @@ function paintSet(){
   document.querySelectorAll("[data-len]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.len===+S.len));
   document.querySelectorAll("[data-read]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.read===+S.read));
   document.querySelectorAll("[data-think]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.think===+S.think));
-  $("row-read").hidden=S.mode!=="quiz";$("row-think").hidden=S.mode!=="ear";
+  document.querySelectorAll("[data-expl]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.expl===+S.expl));
+  $("row-read").hidden=S.mode!=="quiz";$("row-think").hidden=$("row-expl").hidden=S.mode!=="ear";
 }
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{S.mode=b.dataset.mode;save();paintSet()}));
 document.querySelectorAll("[data-len]").forEach(b=>b.addEventListener("click",()=>{S.len=+b.dataset.len;save();paintSet()}));
 document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",()=>{S.read=+b.dataset.read;save();paintSet();if(S.read)unlock()}));
 document.querySelectorAll("[data-think]").forEach(b=>b.addEventListener("click",()=>{S.think=+b.dataset.think;save();paintSet()}));
-function begin(){unlock();stopSound();tok++;set=draw(cat,S.len);if(!set.length){goHome();return}idx=0;score=0;wrong=[];if(S.mode==="ear"){show("ear");paused=false;earRun()}else{show("quiz");render()}}
+document.querySelectorAll("[data-expl]").forEach(b=>b.addEventListener("click",()=>{S.expl=+b.dataset.expl;save();paintSet()}));
+function begin(){unlock();stopSound();tok++;set=draw(cat,S.len);if(!set.length){goHome();return}idx=0;score=0;wrong=[];retry=false;play()}
+function play(){if(S.mode==="ear"){show("ear");paused=false;earRun()}else{show("quiz");render()}}
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{cat=b.dataset.cat;begin()}));
-function goHome(){tok++;stopSound();showBest();paintWeak();paintDrill();show("start")}
+function goHome(){tok++;stopSound();awake(false);showBest();paintWeak();paintDrill();paintHome();show("start")}
+$("resume").addEventListener("click",()=>{const r=readResume();if(!r)return paintHome();unlock();stopSound();tok++;cat=r.cat;S.mode=r.mode;save();paintSet();set=r.ids.map(Q);idx=r.idx;score=r.score||0;wrong=r.wrong||[];retry=!!r.again;play()});
+$("rewrong").addEventListener("click",()=>{const s2=wrong.map(w=>Q(w.id)).filter(Boolean);if(!s2.length)return;unlock();stopSound();tok++;set=shuffle(s2);idx=0;score=0;wrong=[];retry=true;play()});
 $("quit1").addEventListener("click",goHome);$("quit2").addEventListener("click",goHome);
 $("again").addEventListener("click",begin);$("home").addEventListener("click",goHome);
 
@@ -665,6 +782,7 @@ function render(){
     b.addEventListener("click",()=>answer(o,b));
     box.appendChild(b);
   });
+  keep(idx);
   if(S.read)speak(q.id+"q",q.sq,q.qlang);
 }
 function answer(o,btn){
@@ -672,36 +790,50 @@ function answer(o,btn){
   [...$("opts").children].forEach(b=>{b.disabled=true;if(b.textContent===q.a)b.classList.add("ok")});
   if(q.c==="drill")recordDrill(q.t,ok);
   if(q.c!=="drill"){const wk=loadWeak();if(ok){if(wk[q.id]){wk[q.id]--;if(wk[q.id]<=0)delete wk[q.id]}}else wk[q.id]=2;saveWeak(wk)}
-  if(ok)score++;else{btn.classList.add("ng");wrong.push({q:q.prompt+(q.body?" "+q.body:""),a:q.a,n:q.n})}
+  if(ok)score++;else{btn.classList.add("ng");wrong.push({id:q.id,q:q.prompt+(q.body?" "+q.body:""),a:q.a,n:q.n})}
+  record(q,ok);if(idx+1<set.length)keep(idx+1);else drop();
   $("fb").className="fb "+(ok?"ok":"ng");
   $("fbh").textContent=ok?"正解":"不正解。正しくは「"+q.a+"」";
   $("fbt").textContent=q.n;
   $("fb").hidden=false;
   $("sc").textContent="正解 "+score;
   $("next").textContent=idx+1<set.length?"次の問題へ":"結果を見る";
-  $("next").hidden=false;$("next").focus();
+  $("next").hidden=false;$("next").focus({preventScroll:true});$("fb").scrollIntoView({block:"nearest"});
   if(S.read)speak(q.id+"a",q.sa,q.alang);
 }
 $("next").addEventListener("click",()=>{stopSound();idx++;idx<set.length?render():finish()});
+// キーボードのある端末では、1〜4で答え、Enterで次へ
+document.addEventListener("keydown",e=>{if($("quiz").hidden||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
+  if(e.key==="Enter"&&!$("next").hidden){e.preventDefault();$("next").click();return}
+  const b=/^[1-4]$/.test(e.key)&&$("opt"+(e.key-1));if(b&&!b.disabled)b.click()});
 function finish(){
   const pct=Math.round(score/set.length*100);
   $("rs").textContent=score+" / "+set.length;
   $("rp").textContent="正答率 "+pct+"%";
   $("rmsg").textContent=pct===100?"全問正解です。":pct>=80?"よく定着しています。まちがえた問題だけ見直しましょう。":pct>=50?"半分以上できています。下の見直しを読んでから、もう一度どうぞ。":"まず下の見直しを読んで、同じ分野をもう一度試してください。";
   const ul=$("rev");ul.textContent="";
-  $("revh").hidden=!wrong.length;
+  $("revh").hidden=$("rewrong").hidden=!wrong.length;$("again").className=wrong.length?"btn ghost":"btn";
   wrong.forEach(w=>{const li=document.createElement("li"),b=document.createElement("b"),s=document.createElement("span");b.textContent=w.q;s.textContent="正解: "+w.a+(w.n&&w.n!==w.a?"  "+w.n:"");li.append(b,s);ul.appendChild(li)});
-  const best=loadBest();if(cat!=="weak"&&(best[cat]==null||pct>best[cat])){best[cat]=pct;saveBest(best)}
+  const best=loadBest();if(cat!=="weak"&&!retry&&(best[cat]==null||pct>best[cat])){best[cat]=pct;saveBest(best)}
   show("result");
 }
 
 /* ---------- 耳で聞く(問い → 考える時間 → 答え を自動でくり返す) ---------- */
+let lock=null,wantLock=false;
+async function awake(on){ // 耳で聞いている間は、画面が消えないようにする
+  wantLock=on;
+  try{
+    if(on&&!lock&&"wakeLock" in navigator){const l=await navigator.wakeLock.request("screen");if(!wantLock){l.release();return}lock=l;l.addEventListener("release",()=>{if(lock===l)lock=null})}
+    if(!on&&lock){const l=lock;lock=null;await l.release()}
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&wantLock)awake(true)});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function earRun(){
-  const my=++tok;stopSound();
+  const my=++tok;stopSound();awake(true);
   $("epause").textContent="一時停止";
   while(idx<set.length){
-    const q=set[idx];
+    const q=set[idx];keep(idx);
     $("eprog").style.width=(idx/set.length*100)+"%";
     $("epos").textContent=(idx+1)+" / "+set.length+" 問";$("ekindr").textContent=S.vp&&clips.size?"VOICEPEAKの声":"内蔵音声";
     $("ekind").textContent=q.kind;$("eprompt").textContent=q.eprompt||q.prompt;$("ebody").textContent=q.body;$("ebody").hidden=!q.body;
@@ -710,10 +842,12 @@ async function earRun(){
     for(let s=S.think;s>0;s--){$("estate").textContent="考える時間 あと"+s+"秒";await wait(1000);if(my!==tok)return}
     $("estate").textContent="答えを読んでいます";$("eans").textContent=q.ea;
     await speak(q.id+"a",q.sa,q.alang);if(my!==tok)return;
+    if(S.expl&&q.n&&q.n!==q.ea){$("estate").textContent="解説を読んでいます";await wait(500);if(my!==tok)return;await speak(q.id+"n",sayN("解説。"+q.n),"ja");if(my!==tok)return}
     $("estate").textContent="";
     await wait(1200);if(my!==tok)return;
     idx++;
   }
+  drop();awake(false);$("rewrong").hidden=true;$("again").className="btn";
   $("rs").textContent=set.length+"問";$("rp").textContent="聞き終わりました";
   $("rmsg").textContent="同じ分野をもう一度聞くと、順番が入れ替わります。";
   $("revh").hidden=true;$("rev").textContent="";
@@ -722,27 +856,34 @@ async function earRun(){
 $("epause").addEventListener("click",()=>{
   unlock();
   if(paused){paused=false;earRun()}
-  else{paused=true;tok++;stopSound();$("estate").textContent="一時停止中";$("epause").textContent="再開する"}
+  else{paused=true;tok++;stopSound();awake(false);$("estate").textContent="一時停止中";$("epause").textContent="再開する"}
 });
 $("eagain").addEventListener("click",()=>{unlock();paused=false;earRun()});
 $("enext").addEventListener("click",()=>{unlock();paused=false;idx=Math.min(idx+1,set.length);earRun()});
 
 /* ---------- 起動 ---------- */
-$("n-calc").textContent=ALL.filter(q=>q.c==="calc").length+"問";
-$("n-term").textContent=ALL.filter(q=>q.c==="term").length+"問";
-$("n-form").textContent=ALL.filter(q=>q.c==="form").length+"問";
-$("n-exam").textContent=ALL.filter(q=>q.c==="exam").length+"問";
-$("n-law").textContent=ALL.filter(q=>q.c==="law").length+"問";
-$("n-work").textContent=ALL.filter(q=>q.c==="work").length+"問";
-$("n-tool").textContent=ALL.filter(q=>q.c==="tool").length+"問";
-$("n-fuku").textContent=ALL.filter(q=>q.c==="fuku").length+"問";
-$("n-unit").textContent=ALL.filter(q=>q.c==="unit").length+"問";
-$("n-all").textContent=ALL.length+"問";
+document.querySelectorAll("button[data-size]").forEach(b=>b.addEventListener("click",()=>{S.size=b.dataset.size;save();paintSize()}));
+function paintSize(){document.documentElement.dataset.size=S.size;document.querySelectorAll("button[data-size]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.size===S.size))}
+const BKEYS=[SKEY,BKEY,WKEY,LKEY,YKEY,DKEY];
+$("bkOut").addEventListener("click",async()=>{
+  const o={set:"denki-record"};BKEYS.forEach(k=>o[k]=getJ(k,{}));$("bk").value=JSON.stringify(o);
+  try{await navigator.clipboard.writeText($("bk").value);$("bkS").textContent="コピーしました。"}catch(e){$("bk").select();$("bkS").textContent="上の欄の文字を長押しして、コピーしてください。"}
+});
+$("bkIn").addEventListener("click",()=>{
+  let o;try{o=JSON.parse($("bk").value);if(!o||o.set!=="denki-record")throw 0}catch(e){$("bkS").textContent="読み込めませんでした。コピーした文字を全部貼り付けてください。";return}
+  BKEYS.forEach(k=>{if(o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k]))putJ(k,o[k])});
+  Object.assign(S,getJ(SKEY,{}));if(!clips.size)S.vp=false;save();
+  drop();$("bk").value="";paintVp();paintSize();paintSet();paintWeak();paintDrill();showBest();paintHome();$("bkS").textContent="記録を読み込みました。";
+});
+paintSize();paintHome();
 paintWeak();paintDrill();
 paintSet();showBest();
 // 通信なしでも開けるよう、この端末にアプリを保存する(公開先で開いたときだけ働く)
 try{
   if("serviceWorker" in navigator&&/github\.io$/.test(location.hostname)){
+    const had=!!navigator.serviceWorker.controller;let re=false;
+    // 新しい版が入ったら、最初の画面にいるときだけ開き直す
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!re&&!$("start").hidden&&!$("more").open){re=true;location.reload()}});
     navigator.serviceWorker.register("sw.js").catch(()=>{});
     navigator.serviceWorker.ready.then(()=>{$("offStat").textContent="このアプリは端末に保存済みです。通信なしでも開けます。"}).catch(()=>{});
   }
