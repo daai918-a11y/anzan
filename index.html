@@ -176,7 +176,12 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 17</p>
+  <details id="mlogBox" style="margin-top:18px"><summary>マイクの記録（不具合の調べ用）</summary>
+    <p class="note">最後の練習で、マイクがいつ開き、いつ止まったかの記録です。うまく動かないときは「コピー」を押して、Claudeに貼り付けてください。</p>
+    <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
+    <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
+  </details>
+  <p class="note">版 18</p>
 </section>
 
 <section id="quiz" hidden>
@@ -209,6 +214,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
   <h1>結果</h1>
   <div class="big" id="rScore"></div>
   <p class="lead" id="rLabel"></p>
+  <p class="note" id="rMic"></p>
   <p class="note" id="rBest" style="color:var(--acc);font-weight:700"></p>
   <p class="note" id="rTask"></p>
   <div class="stats">
@@ -631,7 +637,7 @@ function recTail(results){
   return {text: out.join(' '), fin};
 }
 function setupVoiceRun(){
-  const V = runSettings; runId++;
+  const V = runSettings; runId++; mlogBegin();
   const auto = !!(V.voiceAns && V.autoMic && SR);
   $('vbox').hidden = !V.voiceAns; $('pad').hidden = !!(V.voiceAns && !auto); $('say').hidden = !V.speakQ;
   setNum(auto);
@@ -664,7 +670,8 @@ function askVoice(p){
   if (V.speakQ) {
     if (V.voiceAns && !keep) micPause();
     if (keep) { micMsg = '読み上げ中（聞き終わってから答えてください）'; paintMic(); }
-    speak(sayQ(p), partsQ(p)).then(() => { if (tk !== askTk) return;
+    mlogAdd('読み上げ 問' + (i + 1));
+    speak(sayQ(p), partsQ(p)).then(() => { if (tk !== askTk) return; mlogAdd('読み上げ終わり');
       if (V.voiceAns && !keep) micResume();
       if (keep) { micMsg = ''; if (!recOn && recWant) recStart(); paintMic(); }
       setTimeout(arm, keep ? 250 : 0); });
@@ -723,6 +730,13 @@ function fixMiss(){
   if (waiting && missAt === i) { $('fb').textContent = '正解に直しました'; $('fb').className = 'fb ok'; }
   missAt = -1; paintMiss();
 }
+/* 版18: マイクの動きを記録する（実機の不具合を調べるため。端末の中だけに保存） */
+let mlog = [], mlogT0 = 0, mcount = {tap: 0, key: 0, auto: 0, stop: 0};
+function mlogAdd(ev){ try { mlog.push(((performance.now() - mlogT0) / 1000).toFixed(1) + '秒 ' + ev); if (mlog.length > 300) mlog.shift(); } catch (e) {} }
+function mlogBegin(){ mlog = []; mlogT0 = performance.now(); mcount = {tap: 0, key: 0, auto: 0, stop: 0};
+  mlogAdd('開始 ' + (navigator.userAgent.match(/(iPhone|iPad|Mac|Android)[^;)]*/) || [''])[0] + (inFrame ? '（タスクログの中）' : '')); }
+function mlogSave(){ try { localStorage.setItem('anzan.miclog', JSON.stringify(mlog)); } catch (e) {} paintMlog(); }
+function paintMlog(){ let L = []; try { L = JSON.parse(localStorage.getItem('anzan.miclog') || '[]'); } catch (e) {} $('mlogPre').textContent = L.length ? L.join('\n') : 'まだ記録はありません。'; }
 let micErr = '';
 const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 function paintMic(){
@@ -752,21 +766,22 @@ function recStart(tries){
   try {
     const r = new SR(); rec = r; r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true; try { r.maxAlternatives = 4; } catch (e) {}
     const born = Date.now();
-    const alive = () => { if (me !== recGen) return; recLive = true; recDogFail = 0; clearTimeout(recDog); paintMic(); };
+    const alive = () => { if (me !== recGen) return; if (!recLive) mlogAdd('音が届いた'); recLive = true; recDogFail = 0; clearTimeout(recDog); paintMic(); };
     r.onaudiostart = alive; r.onsoundstart = alive; r.onspeechstart = alive;
-    r.onresult = e => { if (me !== recGen) return; alive(); recLast = e.results; const t = recTail(e.results); heard(t.text, false, t.fin); };
+    r.onresult = e => { if (me !== recGen) return; alive(); recLast = e.results; const t = recTail(e.results); if (t.text) mlogAdd('聞こえた「' + String(t.text).slice(-20) + '」' + (listening ? '' : '（読み上げ中なので使わない）')); heard(t.text, false, t.fin); };
     r.onerror = ev => { if (me !== recGen) return;
-      micErr = ev.error || ''; if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { recWant = false; micMsg = fail; } };
+      micErr = ev.error || ''; mlogAdd('エラー ' + micErr); if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { recWant = false; micMsg = fail; } };
     r.onend = () => {
+      if (me === recGen) { mlogAdd('マイクが止まった'); mcount.stop++; }
       if (recDying === r) recDying = null;
       if (me !== recGen) return;
       clearTimeout(recDog); rec = null; recOn = false; recLive = false; resetRec();
       recQuick = (Date.now() - born < 1500) ? recQuick + 1 : 0;
       if (recQuick >= 3) { recWant = false; micMsg = tapMsg; }
-      if (recWant && !recHold && !$('quiz').hidden) setTimeout(() => { if (recWant && !recHold && !recOn) recStart(); }, 60);
+      if (recWant && !recHold && !$('quiz').hidden) { mcount.auto++; setTimeout(() => { if (recWant && !recHold && !recOn) recStart(); }, 60); }
       paintMic();
     };
-    r.start(); recOn = true; recLive = false;
+    r.start(); recOn = true; recLive = false; mlogAdd('マイクを開く' + (tries ? '' : '')); 
     clearTimeout(recDog);
     recDog = setTimeout(() => {
       if (me !== recGen || recLive || recHold) return;
@@ -786,10 +801,10 @@ function recRestart(){
 $('micStat').addEventListener('click', () => { if (!recOn) recRestart(); });
 /* 版17: iPhoneは、タップやキー操作がないとマイクの開き直しを断ることがある。大きなボタンと、
    Bluetoothのボタンやキーボードのスペース・Enterキーで、その場で開き直せるようにする */
-$('vbig').addEventListener('click', () => { recRestart(); });
+$('vbig').addEventListener('click', () => { mcount.tap++; mlogAdd('ボタンで開き直し'); recRestart(); });
 document.addEventListener('keydown', e => {
   if ($('quiz').hidden || e.target === $('vin') || !runSettings || !runSettings.voiceAns || !runSettings.autoMic || !SR) return;
-  if ((e.key === ' ' || e.key === 'Enter') && !(recOn && recLive) && !waiting) { e.preventDefault(); e.stopImmediatePropagation(); recRestart(); }
+  if ((e.key === ' ' || e.key === 'Enter') && !(recOn && recLive) && !waiting) { e.preventDefault(); e.stopImmediatePropagation(); mcount.key++; mlogAdd('キーで開き直し'); recRestart(); }
 }, true);
 function recStop(){ recWant = false; recHold = false; recKill(); paintMic(); }
 $('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns && !runSettings.speakQ) $('vin').focus(); });
@@ -1003,7 +1018,11 @@ function finish(){
   $('rWrongBox').hidden = !lastWrong.length; $('retry').hidden = !lastWrong.length;
   $('rWrong').innerHTML = lastWrong.length === 0 ? '' : log.filter(l => !l.ok).map(l =>
     `<li><span>${fmt(l.a)} ${SYM[l.op]} ${fmt(l.b)} = <b>${fmt(l.ans)}</b></span><span class="you">あなた ${l.you == null ? 'パス' : fmt(l.you)}</span></li>`).join('');
-  $('rTask').textContent = ''; $('rBest').textContent = '';
+  $('rTask').textContent = ''; $('rBest').textContent = ''; $('rMic').textContent = '';
+  if (runSettings.voiceAns && runSettings.autoMic && SR && !lis) {
+    $('rMic').textContent = `マイク：止まった回数 ${mcount.stop}回、自動で開き直し ${mcount.auto}回、ボタンで開き直し ${mcount.tap + mcount.key}回`;
+    mlogAdd('終了 ' + $('rMic').textContent); mlogSave();
+  }
   if (n) {
     const h = store.get('anzan.history', []), lab = label(runSettings), sumAll = Math.round(sum(log));
     h.unshift({d: new Date().toISOString(), day: dayKey(Date.now() - total), label: lab, n, ok, ms: Math.round(total), sum: sumAll, listen: lis});
@@ -1032,7 +1051,12 @@ function paintHist(){
     return `<li><span><span class="d">${ds}</span>　${r.label}</span><b>${r.ok}/${r.n}　${mmss(r.ms)}</b></li>`;
   }).join('') : '<li><span class="d">まだ記録はありません。</span></li>';
 }
-paintHist(); paintStats();
+paintHist(); paintStats(); paintMlog();
+$('mlogCopy').addEventListener('click', () => {
+  const t = $('mlogPre').textContent;
+  try { navigator.clipboard.writeText(t).then(() => { $('mlogMsg').textContent = 'コピーしました。'; }, () => { $('mlogMsg').textContent = '下の文字を長押しで選んでコピーしてください。'; }); }
+  catch (e) { $('mlogMsg').textContent = '下の文字を長押しで選んでコピーしてください。'; }
+});
 
 /* ---------- offline ---------- */
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
