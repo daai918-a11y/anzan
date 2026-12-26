@@ -214,7 +214,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 22</p>
+  <p class="note">版 23</p>
 </section>
 
 <section id="quiz" hidden>
@@ -1081,6 +1081,8 @@ document.addEventListener('keydown', e => {
   if ($('quiz').hidden) return;
   if (e.target === $('vin')) { if (e.key === 'Enter') { e.preventDefault(); if (waiting) key('E'); else if (typed) { clearTimeout(vTimer); judge(); } } return; }
   if (/^\d$/.test(e.key)) key(e.key);
+  /* 版23: 外付けキーボードの「.」と「/」でも、小数点・分数の線を入れられるようにする（その練習のときだけ） */
+  else if ((e.key === '.' || e.key === '/') && $('pad').querySelector(`[data-k="${e.key}"]`)) { e.preventDefault(); key(e.key); }
   else if (e.key === 'Backspace') key('B');
   else if (e.key === 'Escape') key('C');
   else if (e.key === 'Enter') { e.preventDefault(); key('E'); }
