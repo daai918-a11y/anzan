@@ -214,7 +214,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 23</p>
+  <p class="note">版 24</p>
 </section>
 
 <section id="quiz" hidden>
@@ -779,7 +779,7 @@ function paintMiss(){ $('vmiss').hidden = missAt < 0; if (missAt >= 0) $('vmiss'
 function fixMiss(){
   const l = log[missAt]; if (!l || l.ok) return;
   l.ok = true; l.you = l.ans;
-  const W = store.get('anzan.weak', {}), x = W[tkey(l)]; if (x) { x.w = Math.max(0, x.w - 1); store.set('anzan.weak', W); }
+  const W = store.get('anzan.weak', {}), x = W[tkey(l)]; if (x && plainInt(l)) { x.w = Math.max(0, x.w - 1); store.set('anzan.weak', W); }
   store.set('anzan.wrongpool', store.get('anzan.wrongpool', []).filter(q => !(q.op === l.op && q.a === l.a && q.b === l.b)));
   if (waiting && missAt === i) { $('fb').textContent = '正解に直しました'; $('fb').className = 'fb ok'; }
   missAt = -1; paintMiss();
@@ -873,7 +873,7 @@ const TRICKS = {
     make: () => { const t = 1 + rnd(9), a = t * 10 + 5; return {op: '*', a, b: a, ans: a * a}; }},
   sum10: {name: '十の位同じ・一の位の和10', how: '例 43×47：4×5=20、一の位どうし3×7=21。並べて2021。一の位の積が1桁なら0を付けて2桁にする。',
     make: () => { const t = 1 + rnd(9), u = 1 + rnd(9), a = t * 10 + u, b = t * 10 + (10 - u); return {op: '*', a, b, ans: a * b}; }},
-  near100: {name: '100に近い数どうし', how: '例 97×96：100との差は3と4。97から4を引いて93、3×4=12。並べて9312。',
+  near100: {name: '100に近い数どうし', how: '例 97×96：100との差は3と4。97から4を引いて93、3×4=12。並べて9312。差の積が1桁なら0を付けて2桁にする（例 98×97=9506）。100以上なら、百の位を左に繰り上げる（例 88×89：77と132で7832）。',
     make: () => { const a = 88 + rnd(12), b = 88 + rnd(12); return {op: '*', a, b, ans: a * b}; }},
   x11: {name: '2桁×11', how: '例 52×11：5と2の間に、5+2=7を入れて572。和が10以上なら、左の数字に1繰り上げる（例 78×11=858）。',
     make: () => { const a = 12 + rnd(88); return {op: '*', a, b: 11, ans: a * 11}; }}
@@ -954,7 +954,10 @@ function decify(p, d){
 }
 function setDotKey(on){ const k = $('pad').querySelector('[data-k="C"],[data-k="."],[data-k="/"]'); if (!k) return; const c = on === true ? '.' : (on || 'C'); k.dataset.k = c; k.textContent = c; k.setAttribute('aria-label', c === '.' ? '小数点' : c === '/' ? '分数の線' : '全部消す'); }
 const tkey = p => p.op + String(p.a).length + 'x' + String(p.b).length;
+/* 版24: 小数と分数は桁の数え方が違うので、整数の「苦手」には混ぜない */
+const plainInt = p => !p.frac && [p.a, p.b, p.ans].every(Number.isInteger);
 function learn(p, ok, ms, timeout){
+  if (!plainInt(p)) return;
   const W = store.get('anzan.weak', {}), k = tkey(p), x = W[k] || (W[k] = {n: 0, w: 0, ms: 0});
   x.n++; if (!ok) x.w++; x.ms = x.ms ? x.ms * 0.8 + ms * 0.2 : ms;
   if (x.n > 60) { x.w = x.w * 0.9; x.n = x.n * 0.9; }
@@ -977,7 +980,7 @@ function buildQ(s){
   }
   const tot = types.reduce((a, t) => a + t.w, 0);
   const pick = () => { let r = Math.random() * tot; for (const t of types) { r -= t.w; if (r <= 0) return t; } return types[types.length - 1]; };
-  const inRange = q => !q.frac && typeof q.a === 'number' && s.ops.includes(q.op) && (() => { const la = String(q.a).length, lb = String(q.b).length;
+  const inRange = q => plainInt(q) && s.ops.includes(q.op) && (() => { const la = String(q.a).length, lb = String(q.b).length;
     return q.op === '/' ? true : la >= s.aMin && la <= s.aMax && lb >= s.bMin && lb <= s.bMax; })();
   const pool = store.get('anzan.wrongpool', []).filter(inRange).sort(() => Math.random() - .5).slice(0, Math.floor(s.n * 0.2));
   const out = pool.map(q => ({...q}));
