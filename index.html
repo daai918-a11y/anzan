@@ -129,6 +129,17 @@ th{font-weight:500;color:var(--sub);font-size:13px}
   </div>
   <div class="row" style="grid-template-columns:5.5em minmax(0,1fr)"><span>自由に</span><input id="nCustom" type="number" inputmode="numeric" min="1" max="999" placeholder="1〜999"></div>
 
+  <h2>インド式の技で練習（選ぶと上の演算・桁数より優先）</h2>
+  <div class="chips" id="tricks">
+    <button class="chip sm" data-k="">使わない</button>
+    <button class="chip sm" data-k="t11_19">11〜19どうし</button>
+    <button class="chip sm" data-k="sq5">一の位5の2乗</button>
+    <button class="chip sm" data-k="sum10">十の位同じ・一の位の和10</button>
+    <button class="chip sm" data-k="near100">100に近い数どうし</button>
+    <button class="chip sm" data-k="x11">2桁×11</button>
+  </div>
+  <p class="note" id="trickHow"></p>
+
   <h2>練習のしかた</h2>
   <div class="chips" id="mode">
     <button class="chip sm" data-m="weak" aria-pressed="true">苦手を多めに出す</button>
@@ -181,7 +192,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 18</p>
+  <p class="note">版 19</p>
 </section>
 
 <section id="quiz" hidden>
@@ -811,7 +822,27 @@ $('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (run
 $('vmiss').addEventListener('click', fixMiss);
 $('vpass').addEventListener('click', () => { if (!waiting) { typed = ''; judge(); } $('vin').focus(); });
 
+/* 版19: インド式（ヴェーダ数学）の技ごとの練習。問題の形だけを変え、答えの入れ方や記録は今までと同じ */
+const TRICKS = {
+  t11_19: {name: '11〜19どうし', how: '例 13×14：13に4を足して17、その10倍で170。一の位どうし3×4=12を足して182。',
+    make: () => { const a = 11 + rnd(9), b = 11 + rnd(9); return {op: '*', a, b, ans: a * b}; }},
+  sq5: {name: '一の位5の2乗', how: '例 35×35：十の位3と、それに1を足した4をかけて12。後ろに25を付けて1225。',
+    make: () => { const t = 1 + rnd(9), a = t * 10 + 5; return {op: '*', a, b: a, ans: a * a}; }},
+  sum10: {name: '十の位同じ・一の位の和10', how: '例 43×47：4×5=20、一の位どうし3×7=21。並べて2021。一の位の積が1桁なら0を付けて2桁にする。',
+    make: () => { const t = 1 + rnd(9), u = 1 + rnd(9), a = t * 10 + u, b = t * 10 + (10 - u); return {op: '*', a, b, ans: a * b}; }},
+  near100: {name: '100に近い数どうし', how: '例 97×96：100との差は3と4。97から4を引いて93、3×4=12。並べて9312。',
+    make: () => { const a = 88 + rnd(12), b = 88 + rnd(12); return {op: '*', a, b, ans: a * b}; }},
+  x11: {name: '2桁×11', how: '例 52×11：5と2の間に、5+2=7を入れて572。和が10以上なら、左の数字に1繰り上げる（例 78×11=858）。',
+    make: () => { const a = 12 + rnd(88); return {op: '*', a, b: 11, ans: a * 11}; }}
+};
+function paintTricks(){
+  for (const b of $('tricks').children) b.setAttribute('aria-pressed', (b.dataset.k || '') === (S.trick || ''));
+  $('trickHow').textContent = S.trick && TRICKS[S.trick] ? '解き方：' + TRICKS[S.trick].how : '';
+}
+$('tricks').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; S.trick = b.dataset.k || ''; paintTricks(); save(); });
+paintTricks();
 function label(s){
+  if (s.trick && TRICKS[s.trick]) return 'インド式　' + TRICKS[s.trick].name;
   const r = (a,b) => a === b ? `${a}桁` : `${a}〜${b}桁`;
   return `${s.ops.map(o => SYM[o]).join('')}　${r(s.aMin,s.aMax)} と ${r(s.bMin,s.bMax)}`;
 }
@@ -856,6 +887,7 @@ function learn(p, ok, ms, timeout){
   store.set('anzan.wrongpool', P.slice(0, 100));
 }
 function buildQ(s){
+  if (s.trick && TRICKS[s.trick]) return Array.from({length: s.n}, () => TRICKS[s.trick].make());
   if (!s.weak) return Array.from({length: s.n}, () => make(s.ops[rnd(s.ops.length)], s));
   const W = store.get('anzan.weak', {}), types = [];
   for (const op of s.ops) for (let da = s.aMin; da <= s.aMax; da++) for (let db = s.bMin; db <= s.bMax; db++) {
@@ -980,7 +1012,7 @@ function toTasklog(set, n, ok, total, L){
   const day = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   const r = (a, b) => a === b ? `${a}桁` : `${a}〜${b}桁`;
   const dig = set.ops.length === 1 ? r(set.aMin, set.aMax) + SYM[set.ops[0]] + r(set.bMin, set.bMax) : set.ops.map(o => SYM[o]).join('') + ' ' + r(set.aMin, set.aMax) + '・' + r(set.bMin, set.bMax);
-  const title = (set.listen ? '暗算(聞く) ' : '暗算 ') + dig;
+  const title = (set.listen ? '暗算(聞く) ' : '暗算 ') + (set.trick && TRICKS[set.trick] ? 'インド式 ' + TRICKS[set.trick].name : dig);
   const sumMs = L.reduce((x, l) => x + l.ms, 0);
   const memo = set.listen ? `聞くだけ ${n}問 考える時間${set.think}秒` : `${ok}/${n}問 正答率${Math.round(ok / n * 100)}% 平均${(sumMs / n / 1000).toFixed(1)}秒` + (set.limit ? ` 制限${set.limit}秒` : '');
   const est = Math.max(1, Math.round(total / 60000));
