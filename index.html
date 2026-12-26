@@ -119,6 +119,12 @@ th{font-weight:500;color:var(--sub);font-size:13px}
   <div class="row"><span>右の数</span><select id="bMin"></select><span>〜</span><select id="bMax"></select></div>
   <p class="note">例：3桁 × 2桁なら、左を3〜3、右を2〜2。範囲にすると毎問ランダムに変わります。割り算は割り切れる問題だけ出ます。</p>
 
+  <h2>小数</h2>
+  <div class="chips" id="decs">
+    <button class="chip sm" data-d="0">使わない</button><button class="chip sm" data-d="1">小数第1位</button><button class="chip sm" data-d="2">小数第2位</button>
+  </div>
+  <p class="note">上の桁数の数を、小数にして出します。例：小数第1位で2桁なら 4.7。答えは「.」のキーで入れます。声では「よんてんなな」のように答えます。</p>
+
   <h2>問題数</h2>
   <div class="chips" id="counts">
     <button class="chip sm" data-n="10">10</button>
@@ -192,7 +198,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 19</p>
+  <p class="note">版 20</p>
 </section>
 
 <section id="quiz" hidden>
@@ -257,7 +263,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
-const fmt = n => n.toLocaleString('ja-JP');
+const fmt = n => n.toLocaleString('ja-JP', {maximumFractionDigits: 6});
 const sec = ms => (ms/1000).toFixed(1) + '秒';
 const mmss = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
 const rnd = n => Math.floor(Math.random()*n);
@@ -318,6 +324,7 @@ function viaTts(text){
   try { return ttsNS.speak(text, {language: 'ja', rate: Math.min(1.5, Math.max(.7, S.rate))}).catch(() => {}); } catch (e) { return Promise.resolve(); }
 }
 function speak(text, parts){
+  if (parts && parts.includes('__x')) parts = null; /* 小数はVOICEPEAKの声の部品がないので内蔵音声で読む */
   stopClips();
   if (vpReady(parts)) { stopSpeak(); return playParts(parts); }
   const my = ++speakSeq;
@@ -360,7 +367,7 @@ function idb(mode, fn){
   });
 }
 function sec4(x){ const o = [], k = Math.floor(x / 1000), h = Math.floor(x % 1000 / 100), t = Math.floor(x % 100 / 10), n = x % 10; if (k) o.push('k' + k); if (h) o.push('h' + h); if (t) o.push('t' + t); if (n) o.push('n' + n); return o; }
-function numParts(v){ if (!v) return ['zero']; const o = [], a = Math.floor(v / 1e8), m = Math.floor(v % 1e8 / 1e4), r = v % 1e4; if (a) o.push(...sec4(a), 'oku'); if (m) o.push(...sec4(m), 'man'); o.push(...sec4(r)); return o; }
+function numParts(v){ if (!Number.isInteger(v)) return ['__x']; if (!v) return ['zero']; const o = [], a = Math.floor(v / 1e8), m = Math.floor(v % 1e8 / 1e4), r = v % 1e4; if (a) o.push(...sec4(a), 'oku'); if (m) o.push(...sec4(m), 'man'); o.push(...sec4(r)); return o; }
 const partsQ = p => [...numParts(p.a), VP_OP[p.op], ...numParts(p.b)];
 function vpReady(parts){ return !!(S.vp && vpBuf && actx && parts && parts.length && parts.every(k => vpBuf[k])); }
 function stopClips(){
@@ -603,7 +610,17 @@ function joinNums(ts){
   }
   return acc;
 }
+/* 版20: 小数の聞き取り。「よんてんなな」「4.7」「四点七」を読む（小数の練習中だけ） */
+function parseDecimal(s){
+  const t = kanaNum(String(s).normalize('NFKC').replace(/ポイント/g, '点').replace(/てん/g, '点'));
+  const m = t.match(/([\d〇一二三四五六七八九十百千万]*)\s*[点.]\s*([\d〇一二三四五六七八九]+)/);
+  if (!m) return null;
+  const L = m[1] ? parseSpoken(m[1]).n : 0; if (L == null) return null;
+  const R = m[2].replace(/[〇一二三四五六七八九]/g, c => '〇一二三四五六七八九'.indexOf(c));
+  const n = parseFloat(L + '.' + R); return isFinite(n) ? {n} : null;
+}
 function parseSpoken(s){
+  if (runSettings && runSettings.dec && !runSettings.trick && !/パス|わからない|分からない|もう一度|もういちど|終了|おわり/.test(s)) { const d = parseDecimal(s); if (d) return d; }
   s = s.normalize('NFKC').replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d)[:\-‐・\/](?=\d)/g, '$1').replace(/[、。,.!?]/g, ' ').trim();
   const flat = s.replace(/\s/g, '');
   if (/パス|ぱす|わからない|分からない|スキップ/.test(flat)) return {cmd: 'pass'};
@@ -841,8 +858,15 @@ function paintTricks(){
 }
 $('tricks').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; S.trick = b.dataset.k || ''; paintTricks(); save(); });
 paintTricks();
+function paintDecs(){ for (const b of $('decs').children) b.setAttribute('aria-pressed', +b.dataset.d === (S.dec || 0)); }
+$('decs').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; S.dec = +b.dataset.d; paintDecs(); save(); });
+paintDecs();
 function label(s){
   if (s.trick && TRICKS[s.trick]) return 'インド式　' + TRICKS[s.trick].name;
+  if (s.dec) return labelInt(s) + `　小数第${s.dec}位`;
+  return labelInt(s);
+}
+function labelInt(s){
   const r = (a,b) => a === b ? `${a}桁` : `${a}〜${b}桁`;
   return `${s.ops.map(o => SYM[o]).join('')}　${r(s.aMin,s.aMax)} と ${r(s.bMin,s.bMax)}`;
 }
@@ -875,6 +899,15 @@ let Q = [], i = 0, typed = '', t0 = 0, tStart = 0, log = [], waiting = false, ti
 function show(id){ for (const s of ['setup','quiz','result']) $(s).hidden = s !== id; window.scrollTo(0,0); }
 
 /* 苦手を覚える：型（演算と桁の組み合わせ）ごとの成績と、間違えた問題 */
+/* 整数の問題を小数にする。答えは割り切れる形のまま、桁の位置だけをずらすので誤差が出ない */
+function decify(p, d){
+  const f = 10 ** d, fix = (x, n) => Number(x.toFixed(n));
+  if (p.op === '/') return {op: '/', a: fix(p.a / (f * f), 2 * d), b: fix(p.b / f, d), ans: fix(p.ans / f, d)};
+  const a = fix(p.a / f, d), b = fix(p.b / f, d);
+  const ans = p.op === '+' ? fix(a + b, d) : p.op === '-' ? fix(a - b, d) : fix(a * b, 2 * d);
+  return {op: p.op, a, b, ans};
+}
+function setDotKey(on){ const k = $('pad').querySelector('[data-k="C"],[data-k="."]'); if (!k) return; k.dataset.k = on ? '.' : 'C'; k.textContent = on ? '.' : 'C'; k.setAttribute('aria-label', on ? '小数点' : '全部消す'); }
 const tkey = p => p.op + String(p.a).length + 'x' + String(p.b).length;
 function learn(p, ok, ms, timeout){
   const W = store.get('anzan.weak', {}), k = tkey(p), x = W[k] || (W[k] = {n: 0, w: 0, ms: 0});
@@ -942,7 +975,8 @@ async function listenLoop(rid){
 
 function start(list){
   runSettings = JSON.parse(JSON.stringify(S));
-  Q = list || buildQ(S);
+  Q = list || (S.dec && !S.trick ? buildQ(S).map(p => decify(p, S.dec)) : buildQ(S));
+  setDotKey(!!(runSettings.dec && !runSettings.trick));
   i = 0; log = []; missAt = -1; paintMiss(); $('qn').textContent = Q.length;
   if (runSettings.listen) { runId++; show('quiz'); tStart = performance.now(); listenLoop(runId); }
   else { $('pad').hidden = false; show('quiz'); setupVoiceRun(); tStart = performance.now(); next(); }
@@ -958,11 +992,16 @@ function next(){
   $('go').textContent = '決定'; $('go').classList.remove('next');
   waiting = false; t0 = performance.now(); askVoice(p);
 }
-function paintAns(){ $('ans').textContent = typed ? fmt(+typed) : ''; }
+function paintAns(){
+  if (!typed) { $('ans').textContent = ''; return; }
+  const [ip, fp] = String(typed).split('.');
+  $('ans').textContent = fmt(+ip || 0) + (fp !== undefined ? '.' + fp : '');
+}
 function key(k){
   if (waiting) { if (k === 'E') { i++; next(); } return; }
   if (k !== 'E') { manual = true; heardAt = 0; clearTimeout(vTimer); }
   if (/^\d$/.test(k)) { if (typed.length < 13) { typed = (typed === '0' ? '' : typed) + k; paintAns(); } }
+  else if (k === '.') { if (!typed.includes('.')) { typed = (typed || '0') + '.'; paintAns(); } }
   else if (k === 'B') { typed = typed.slice(0, -1); paintAns(); }
   else if (k === 'C') { typed = ''; paintAns(); }
   else if (k === 'E') { if (typed) judge(); }
@@ -1012,7 +1051,7 @@ function toTasklog(set, n, ok, total, L){
   const day = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   const r = (a, b) => a === b ? `${a}桁` : `${a}〜${b}桁`;
   const dig = set.ops.length === 1 ? r(set.aMin, set.aMax) + SYM[set.ops[0]] + r(set.bMin, set.bMax) : set.ops.map(o => SYM[o]).join('') + ' ' + r(set.aMin, set.aMax) + '・' + r(set.bMin, set.bMax);
-  const title = (set.listen ? '暗算(聞く) ' : '暗算 ') + (set.trick && TRICKS[set.trick] ? 'インド式 ' + TRICKS[set.trick].name : dig);
+  const title = (set.listen ? '暗算(聞く) ' : '暗算 ') + (set.trick && TRICKS[set.trick] ? 'インド式 ' + TRICKS[set.trick].name : dig + (set.dec ? ' 小数' : ''));
   const sumMs = L.reduce((x, l) => x + l.ms, 0);
   const memo = set.listen ? `聞くだけ ${n}問 考える時間${set.think}秒` : `${ok}/${n}問 正答率${Math.round(ok / n * 100)}% 平均${(sumMs / n / 1000).toFixed(1)}秒` + (set.limit ? ` 制限${set.limit}秒` : '');
   const est = Math.max(1, Math.round(total / 60000));
