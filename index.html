@@ -95,6 +95,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 .vbox .ghost{margin-top:10px;margin-right:6px}
 .vbox .ghost[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #vin{color:transparent;caret-color:var(--ink)}
+#vbig{animation:none}#vbig.on{background:var(--ok,#1b7f3b)}
 #micStat.tap{color:var(--acc);text-decoration:underline;cursor:pointer}
 </style>
 </head>
@@ -175,7 +176,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
 
   <h2>最近の記録</h2>
   <ul class="hist" id="hist"></ul>
-  <p class="note">版 16</p>
+  <p class="note">版 17</p>
 </section>
 
 <section id="quiz" hidden>
@@ -187,6 +188,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <div class="fb" id="fb"></div>
   </div>
   <div class="vbox" id="vbox" hidden>
+    <button class="primary" id="vbig" hidden style="margin:0 0 10px;min-height:96px;font-size:22px">マイクを開く（ここをタップ）</button>
     <input id="vin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="ここをタップ → マイクで答える" aria-label="声で答える欄">
     <button class="ghost" id="vnum" aria-pressed="false">数字キーボード</button>
     <button class="ghost" id="vgo">決定</button>
@@ -724,7 +726,9 @@ function fixMiss(){
 let micErr = '';
 const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 function paintMic(){
-  const st = $('micStat');
+  const st = $('micStat'), big = $('vbig');
+  const autoV = !!(runSettings && runSettings.voiceAns && runSettings.autoMic && SR && !$('quiz').hidden);
+  if (big) { big.hidden = !autoV || (recOn && recLive); big.textContent = recOn ? 'マイク準備中…（反応がなければタップ）' : 'マイクを開く（ここをタップ）'; }
   st.classList.toggle('tap', !!(runSettings && runSettings.voiceAns && SR && !recOn && !recHold && !$('quiz').hidden));
   st.textContent = recOn ? (recLive ? 'マイク：聞いています。数字を言ってください。' : 'マイク：準備中です…') : micMsg + (micErr && micMsg ? `（理由：${micErr}）` : '');
 }
@@ -759,17 +763,16 @@ function recStart(tries){
       clearTimeout(recDog); rec = null; recOn = false; recLive = false; resetRec();
       recQuick = (Date.now() - born < 1500) ? recQuick + 1 : 0;
       if (recQuick >= 3) { recWant = false; micMsg = tapMsg; }
-      if (recWant && !recHold && !$('quiz').hidden) setTimeout(() => { if (recWant && !recHold && !recOn) recStart(); }, 300);
+      if (recWant && !recHold && !$('quiz').hidden) setTimeout(() => { if (recWant && !recHold && !recOn) recStart(); }, 60);
       paintMic();
     };
     r.start(); recOn = true; recLive = false;
     clearTimeout(recDog);
     recDog = setTimeout(() => {
       if (me !== recGen || recLive || recHold) return;
-      recDogFail++;
-      recKill();
-      if (recDogFail >= 3) { recWant = false; micMsg = tapMsg; paintMic(); return; }
-      recStart();
+      /* 版17: 音の合図が来なくても、動いている認識器は止めない（止めるとタップなしでは開き直せないことがあるため）。
+         ボタンを出して、反応がなければタップで開き直してもらう */
+      paintMic();
     }, 3500);
   } catch (e) { rec = null; recOn = false; recWant = false; micMsg = tapMsg; }
   paintMic();
@@ -781,6 +784,13 @@ function recRestart(){
   recStart();
 }
 $('micStat').addEventListener('click', () => { if (!recOn) recRestart(); });
+/* 版17: iPhoneは、タップやキー操作がないとマイクの開き直しを断ることがある。大きなボタンと、
+   Bluetoothのボタンやキーボードのスペース・Enterキーで、その場で開き直せるようにする */
+$('vbig').addEventListener('click', () => { recRestart(); });
+document.addEventListener('keydown', e => {
+  if ($('quiz').hidden || e.target === $('vin') || !runSettings || !runSettings.voiceAns || !runSettings.autoMic || !SR) return;
+  if ((e.key === ' ' || e.key === 'Enter') && !(recOn && recLive) && !waiting) { e.preventDefault(); e.stopImmediatePropagation(); recRestart(); }
+}, true);
 function recStop(){ recWant = false; recHold = false; recKill(); paintMic(); }
 $('say').addEventListener('click', () => { if (!waiting) askVoice(Q[i]); if (runSettings.voiceAns && !runSettings.speakQ) $('vin').focus(); });
 $('vmiss').addEventListener('click', fixMiss);
