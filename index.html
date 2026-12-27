@@ -214,7 +214,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 25</p>
+  <p class="note">版 26</p>
 </section>
 
 <section id="quiz" hidden>
@@ -1149,7 +1149,8 @@ function toTasklog(set, n, ok, total, L){
   T.seq = T.seq || 1; T.names = T.names || {};
   T.days[day].push({id: T.seq++, title, est, s: start, e: end, memo, anzan: start});
   const nm = T.names[title] || (T.names[title] = {n: 0, est}); nm.n++; nm.est = est;
-  try { localStorage.setItem(K, JSON.stringify(T)); $('rTask').textContent = `外用タスクログに「${title}」として記録しました（${est}分）。` + (total < 60000 ? '1分未満のため、家への書き出しには入りません。' : ''); }
+  /* 版26: 外用タスクログは長さを分に四捨五入して1分以上を書き出すので、30秒以上なら入る。案内もそれに合わせる */
+  try { localStorage.setItem(K, JSON.stringify(T)); $('rTask').textContent = `外用タスクログに「${title}」として記録しました（${est}分）。` + (total < 30000 ? '30秒未満のため、家への書き出しには入りません。' : ''); }
   catch (e) { $('rTask').textContent = '外用タスクログへの記録に失敗しました。'; }
 }
 
