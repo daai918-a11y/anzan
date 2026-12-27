@@ -214,7 +214,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 24</p>
+  <p class="note">版 25</p>
 </section>
 
 <section id="quiz" hidden>
@@ -1064,7 +1064,8 @@ function judge(timeout){
   const V = runSettings, my = i, rid = runId;
   listening = false; clearTimeout(vTimer); askTk++; consumed = $('vin').value.length; vinBase = $('vin').value; markRec(); $('qtext').classList.remove('veil');
   const adv = () => { if (waiting && rid === runId && my === i && log.length === i + 1 && !$('quiz').hidden) { i++; next(); } };
-  log.push({...p, you: val, ok, ms});
+  /* 版25: 時間切れの問題は、結果の一覧で「パス」ではなく「時間切れ」と出す */
+  log.push(timeout === true ? {...p, you: val, ok, ms, to: true} : {...p, you: val, ok, ms});
   if (V.voiceAns && !manual && !ok && val !== null) { missAt = i; paintMiss(); }
   if (V.speakQ && V.voiceAns && !(V.autoMic && SR && V.keepMic !== false)) micPause();
   if (timeout === true && !V.voiceAns) setTimeout(() => { if (waiting && rid === runId && my === i && !$('quiz').hidden) { i++; next(); } }, 1800);
@@ -1176,7 +1177,7 @@ function finish(){
   lastWrong = lis ? [] : log.filter(l => !l.ok).map(({op, a, b, ans, frac}) => (frac ? {op, a, b, ans, frac} : {op, a, b, ans}));
   $('rWrongBox').hidden = !lastWrong.length; $('retry').hidden = !lastWrong.length;
   $('rWrong').innerHTML = lastWrong.length === 0 ? '' : log.filter(l => !l.ok).map(l =>
-    `<li><span>${fmt(l.a)} ${SYM[l.op]} ${fmt(l.b)} = <b>${fmt(l.ans)}</b></span><span class="you">あなた ${l.you == null ? 'パス' : fmt(l.you)}</span></li>`).join('');
+    `<li><span>${fmt(l.a)} ${SYM[l.op]} ${fmt(l.b)} = <b>${fmt(l.ans)}</b></span><span class="you">${l.to ? '時間切れ' : 'あなた ' + (l.you == null ? 'パス' : fmt(l.you))}</span></li>`).join('');
   $('rTask').textContent = ''; $('rBest').textContent = ''; $('rMic').textContent = '';
   if (runSettings.voiceAns && runSettings.autoMic && SR && !lis) {
     $('rMic').textContent = `マイク：止まった回数 ${mcount.stop}回、自動で開き直し ${mcount.auto}回、ボタンで開き直し ${mcount.tap + mcount.key}回`;
