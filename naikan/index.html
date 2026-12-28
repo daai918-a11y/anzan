@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="内観スキャン">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>内観スキャン</title>
+<style>
+:root{color-scheme:dark;--bg:#2b1115;--deep:#1d0a0d;--ink:#fae9df;--soft:#d9b3a6;--hot:#ff9166}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+main{max-width:520px;margin:auto;padding:24px 20px 48px}
+h1{font-size:32px;line-height:1.1;margin:0 0 4px;font-weight:700}
+p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>内観スキャン</h1>
+<style>
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 0;border-radius:14px;background:var(--deep)}
+nav button{min-height:48px;border-radius:14px}
+nav button[aria-pressed=true]{background:var(--ink);color:#2b1115;font-weight:700}
+section[hidden]{display:none}
+.lead{color:var(--soft);margin-top:18px}
+</style>
+<nav aria-label="画面"><button id="t-prep">予習</button><button id="t-play">聞く</button><button id="t-log">記録</button></nav>
+
+<section id="s-prep" hidden>
+<p class="lead">始める前に見る図です。絵を覚えなくても、場所を言葉で知るだけで足ります。聞いている間は使いません。</p>
+<style>
+#fig{display:block;height:min(42vh,340px);width:100%;margin:12px 0 4px}
+#fig .b{fill:#4a2226;stroke:#d9a08e;stroke-width:1.2}
+#pn{font-size:24px;font-weight:700;text-align:center;color:var(--hot)}
+#pt{text-align:center;min-height:3.4em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.two button,.big{border-radius:12px;background:var(--deep);min-height:52px}
+.big{display:block;width:100%;margin-top:8px;background:var(--hot);color:#2b1115;font-weight:700}
+</style>
+<svg id="fig" viewBox="50 0 200 252" role="img" aria-label="人体の模式図">
+<g class="b"><ellipse cx="150" cy="26" rx="18" ry="22"/><path d="M140 46L139 55Q116 55 108 71L82 135Q80 145 89 145L100 135L120 90L123 130L119 167L115 231L133 231L150 165L167 231L185 231L181 167L177 130L180 90L200 135L211 145Q220 145 218 135L192 71Q184 55 161 55L160 46Z"/><path d="M115 231L108 240Q106 246 115 246L133 246L133 231M167 231L167 246L185 246Q194 246 192 240L185 231"/></g>
+<g id="ves" fill="none" stroke-width="2"><path stroke="#ff9166" d="M150 26L150 90L150 160M150 65L115 80L90 138M150 65L185 80L210 138M150 160L130 200L124 242M150 160L170 200L176 242"/><path stroke="#8fb4d6" d="M145 30L145 85L145 155M155 30L155 85L155 155M145 155L125 195L120 239M155 155L175 195L180 239"/></g>
+<rect id="band" x="62" width="176" rx="6" fill="#ff9166" opacity=".45"/>
+</svg>
+<p id="pn" role="status"></p><p id="pt"></p>
+<div class="two"><button id="pback">前へ</button><button id="pnext">次へ</button></div>
+<button id="pgo" class="big">予習を終えて、聞く</button>
+<small>もっと詳しく見たいときは、お持ちのAnatomy 3D Atlasで、血管と骨格を同じ順番で見てください。この図は位置の目安で、実際の血流や体温を測るものではありません。</small>
+</section>
+
+<section id="s-play">
+<p class="lead" id="hint">再生したら、目を閉じて聞くだけです。</p>
+
+<style>
+#play{display:grid;place-content:center;justify-items:center;width:min(74vw,300px);aspect-ratio:1;margin:28px auto 20px;border-radius:50%;background:conic-gradient(var(--hot) var(--p,0%),var(--deep) 0);position:relative}
+#play::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--bg)}
+#play>*{position:relative}
+#play:disabled{cursor:wait}
+#left{font-size:60px;line-height:1.1;font-variant-numeric:tabular-nums}
+#act{font-size:20px;color:var(--hot);font-weight:700}
+#now{text-align:center;font-size:22px;font-weight:700;min-height:1.7em}
+#say{text-align:center;color:var(--soft);min-height:3.4em}
+</style>
+<button id="play" disabled><span id="left">15:00</span><span id="act">準備中</span></button>
+<div id="need" hidden>
+<style>
+#need{margin:8px 0 16px;padding:14px;border-radius:14px;background:var(--deep)}
+#need input{display:block;width:100%;margin-top:10px;font:inherit;color:inherit;min-height:44px}
+</style>
+<p><b>最初に一度だけ、声のファイルを入れます。</b></p>
+<p style="color:var(--soft)">「内観スキャンの声.json」を選んでください。この端末の中に保存され、次からは電波がなくても使えます。</p>
+<input id="vf" type="file" accept=".json,application/json" aria-label="声のファイル">
+<p id="vs" role="status" style="color:var(--hot)"></p>
+</div>
+<p id="now" role="status"></p>
+<p id="say"></p>
+
+<style>
+fieldset{border:0;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#spd{grid-template-columns:repeat(3,1fr)}#bgm{grid-template-columns:repeat(2,1fr)}
+legend{padding:0 0 6px;color:var(--soft);font-size:15px}
+fieldset button{border-radius:12px;background:var(--deep)}
+fieldset button[aria-pressed=true]{background:var(--hot);color:#2b1115;font-weight:700}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row button{border-radius:12px;box-shadow:inset 0 0 0 1px #7a4a44}
+</style>
+<fieldset id="len"><legend>長さ（声は同じで、無音の長さが変わります）</legend></fieldset>
+<fieldset id="spd"><legend>声の速さ（声の高さは変わりません）</legend></fieldset>
+<fieldset id="bgm"><legend>声のうしろの音</legend></fieldset>
+<div class="row"><button id="again">最初から</button><button id="dark">画面を暗くする</button></div>
+
+<style>
+h2{font-size:19px;margin:32px 0 4px}
+ol{list-style:none;margin:0;padding:0}
+ol button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid #532a2c}
+ol button span:last-child{color:var(--soft);font-variant-numeric:tabular-nums}
+ol button[aria-current=true]{color:var(--hot);font-weight:700}
+small{display:block;margin-top:24px;color:var(--soft);font-size:14px}
+#veil{position:fixed;inset:0;background:#000;color:#5a3a36;display:grid;place-content:center;width:100%;border:0;font-size:16px}
+#veil[hidden]{display:none}
+</style>
+<h2>順番</h2>
+<ol id="list"></ol>
+<small>運転中や作業中には使わないでください。初めのうちは、椅子に座るか、あおむけで行います。気分が悪くなったら、目を開けてやめてください。これは感覚を観察する練習で、治療や診断ではありません。声はVOICEPEAKです。波のような音は、このアプリが計算で作る音で、録音ではありません。</small>
+<small id="ver"></small>
+</section>
+
+<section id="s-log" hidden>
+<style>
+#s-log label,#s-log .q{display:block;margin:16px 0 6px;color:var(--soft)}
+textarea{width:100%;min-height:84px;font:inherit;color:inherit;background:var(--deep);border:1px solid #7a4a44;border-radius:12px;padding:10px}
+.pick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pick.p2{grid-template-columns:1fr 1fr}
+.pick button{border-radius:12px;background:var(--deep);min-height:48px}
+.pick button[aria-pressed=true]{background:var(--hot);color:#2b1115;font-weight:700}
+#cmp{margin:0;font-size:19px}
+#logs li{padding:12px 0;border-bottom:1px solid #532a2c;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+#logs p{grid-column:1/-1;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+#logs button{color:var(--soft);font-size:15px}
+#st{min-height:1.7em;color:var(--soft)}
+</style>
+<p class="lead" id="last"></p>
+<p class="q">予習</p><div class="pick p2" id="q-prep"></div>
+<p class="q">集中しやすさ（1は低い、5は高い）</p><div class="pick" id="q-foc"></div>
+<label for="memo">気づいたこと（なくてもかまいません）</label><textarea id="memo"></textarea>
+<button id="save" class="big">記録する</button><p id="st" role="status"></p>
+<h2>予習ありとなしの比較</h2><p id="cmp"></p>
+<h2>これまでの記録</h2><ol id="logs"></ol>
+<button id="copy" style="width:100%;border-radius:12px;box-shadow:inset 0 0 0 1px #7a4a44;margin-top:12px">記録を文章でコピーする</button>
+<small id="where"></small>
+</section>
+</main>
+<button id="veil" hidden>画面に触れると戻ります</button>
+<audio id="au" preload="auto"></audio>
+<script>
+{
+let CUES=/*CUES*/[];             // [段階, 文, 無音の基準秒, 声の開始秒, 声の長さ]
+const VOICE="";         // 声だけをつないだMP3。オフライン版では空で、端末に保存した声を使う
+const OFF=true, VER="2";
+const NAMES={導入:'はじめに',ゆるめる:'力をゆるめる',血流:'血流',体温:'体温',切り替え:'切り替え',上へ:'足から頭へ',途中:'足から頭へ',下へ:'頭から足へ',全身:'全身',終わり:'終わり'};
+const $=i=>document.getElementById(i), au=$('au');
+let min=15, rate=1, bgm=0, voice, R, line=[], total=900, url, ready=false, job=0;
+const RATES=[[.9,'ゆっくり'],[1,'ふつう'],[1.1,'速め']], BGMS=[[0,'なし'],[1,'波のような音']];
+try{const m=+localStorage.getItem('naikan-min'); if([10,15,22,30].includes(m)) min=m;
+  const q=+localStorage.getItem('naikan-rate'); if(RATES.some(x=>x[0]===q)) rate=q; bgm=+localStorage.getItem('naikan-bgm')?1:0}catch{}
+
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+
+// 端末の中の声の置き場所（オフライン版）
+const vdb=f=>new Promise((ok,ng)=>{let q;try{q=indexedDB.open('naikan-voice',1)}catch(e){return ng(e)}
+  q.onupgradeneeded=()=>q.result.createObjectStore('v',{keyPath:'id'}); q.onerror=q.onblocked=()=>ng(q.error);
+  q.onsuccess=()=>{const d=q.result,t=d.transaction('v','readwrite'),x=f(t.objectStore('v')); t.oncomplete=()=>{d.close();ok(x&&x.result)}; t.onerror=t.onabort=()=>{d.close();ng(t.error)}}});
+const b64=t=>{const b=atob(t),u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); return u};
+const okCues=c=>Array.isArray(c)&&c.length>0&&c.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&[2,3,4].every(i=>Number.isFinite(x[i])&&x[i]>=0));
+// 声の入れ物を確かめて、この端末にしまう
+async function pack(p){
+  if(!p||p.kind!=='naikan-voice'||!okCues(p.cues)||typeof p.mp3!=='string') throw 0;
+  const u=b64(p.mp3); await decode(u.slice()); CUES=p.cues;
+  return vdb(s=>s.put({id:'v',cues:p.cues,mp3:u.buffer,at:Date.now()})).then(()=>{navigator.storage?.persist?.().catch(()=>{});return true},()=>false);
+}
+async function bytes(){
+  if(VOICE) return b64(VOICE);
+  const v=await vdb(s=>s.get('v')).catch(()=>null);
+  if(v&&okCues(v.cues)){CUES=v.cues; return new Uint8Array(v.mp3.slice(0))}
+  // 同じ場所に声のファイルが置いてあれば、それを使う（置いていなければ、手で選んでもらう）
+  try{const r=await fetch('voice.json',{cache:'no-cache'}); if(r.ok){await pack(await r.json()); return 'done'}}catch{}
+  return null;
+}
+// 8秒以上の観察の無音だけを伸び縮みさせ、合計を選んだ長さに合わせる。時間はすべて実際の秒
+function plan(){
+  const LEAD=3, pads=.25; total=min*60;
+  let fixed=LEAD, long=0;
+  for(const c of CUES){fixed+=(c[4]+pads)/rate; c[2]<8?fixed+=c[2]:long+=c[2]}
+  const k=Math.max(.2,(total-fixed)/long); let t=LEAD; line=[];
+  for(const c of CUES){const d=(c[4]+pads)/rate; line.push({t,name:NAMES[c[0]]||c[0],text:c[1],from:Math.max(0,c[3]-.1),len:c[4]+pads,dur:d}); t+=d+(c[2]<8?c[2]:c[2]*k)}
+}
+async function decode(u){
+  const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  let ctx; for(const r of [22050,24000,44100]){try{ctx=new C(1,1,r);break}catch{}}
+  const buf=await new Promise((ok,ng)=>{const p=ctx.decodeAudioData(u.buffer,ok,ng); p?.then?.(ok,ng)});
+  voice=buf.getChannelData(0); R=buf.sampleRate;
+}
+// 声と無音を1本のWAVにする。1本の音声なので、画面を消しても流れ続けやすい。
+// 速さは再生の速度で変えるので、音声の中の時間は「実際の秒×速さ」になる
+function wav(){
+  const n=total*rate*R|0, v=new DataView(new ArrayBuffer(44+n*2)), s=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+  const out=new Int16Array(v.buffer,44);
+  if(bgm){ // 波のような音：低い雑音と高めの雑音を、ゆっくり寄せては返す強さで重ねる
+    let br=0, hi=0, e1=0, e2=0; const dur=n/R, B=256;
+    for(let i=0;i<n;i++){
+      if(i%B===0){const t=i/R, sw=.5+.5*Math.sin(6.2832*t/11.3)*Math.sin(6.2832*t/47+1), f=Math.min(1,t/5,(dur-t)/8);
+        e1=(.45+.55*sw)*f; e2=sw*sw*f}
+      const w=Math.random()*2-1; br=(br+.02*w)/1.02; hi+=.18*(w-hi);
+      out[i]=(br*3.2*.054*e1+hi*.022*e2)*32767}
+  }
+  for(const l of line){const a=l.from*R|0,o=l.t*rate*R|0,m=l.len*R|0; for(let i=0;i<m&&o+i<n;i++)out[o+i]=Math.max(-32767,Math.min(32767,out[o+i]+(voice[a+i]||0)*32767))}
+  return new Blob([v.buffer],{type:'audio/wav'});
+}
+async function prepare(){
+  const me=++job; ready=false; au.pause(); $('play').disabled=true; $('act').textContent='準備中';
+  try{
+    if(!voice){const u=await bytes(); if(me!==job) return;
+      if(!u){plan(); draw(); $('need').hidden=false; $('act').textContent='声が未設定'; return}
+      if(u!=='done') await decode(u); if(me!==job) return}
+    $('need').hidden=true; plan(); draw(); await new Promise(r=>setTimeout(r,30)); if(me!==job) return;
+    if(url) URL.revokeObjectURL(url); url=URL.createObjectURL(wav()); au.src=url; au.load(); au.defaultPlaybackRate=au.playbackRate=rate;
+    ready=true; $('play').disabled=false; show();
+  }catch(e){ $('act').textContent='音声を準備できません'; $('say').textContent='ページを開き直してください。（'+(e&&e.message)+'）' }
+}
+if($('vf')) $('vf').onchange=async e=>{const f=e.target.files[0]; e.target.value=''; if(!f) return; $('vs').textContent='読み込んでいます。';
+  try{const ok=await pack(JSON.parse(await f.text())); $('vs').textContent=ok?'':'今回は使えますが、この端末には保存できませんでした。';
+    prepare();
+  }catch{ $('vs').textContent='声のファイルとして読めませんでした。「内観スキャンの声.json」を選んでください。' }};
+const groups=()=>{const g=[]; for(const l of line) if(g.at(-1)?.name!==l.name) g.push({name:l.name,t:l.t}); return g};
+function draw(){
+  const opts=(id,list,cur,set)=>{$(id).querySelectorAll('button').forEach(b=>b.remove());
+    for(const [v,t] of list){const b=document.createElement('button'); b.id=id+'-'+String(v).replace('.','_'); b.textContent=t; b.setAttribute('aria-pressed',v===cur); b.onclick=()=>{set(v); prepare()}; $(id).append(b)}};
+  const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+  opts('len',[10,15,22,30].map(m=>[m,m+'分']),min,v=>{min=v;keep('naikan-min',v)});
+  opts('spd',RATES,rate,v=>{rate=v;keep('naikan-rate',v)});
+  opts('bgm',BGMS,bgm,v=>{bgm=v;keep('naikan-bgm',v)});
+  const g=groups(); $('list').replaceChildren(...g.map((x,i)=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('span');
+    a.textContent=x.name; c.textContent=mmss((g[i+1]?.t??total)-x.t); b.append(a,c); b.setAttribute('aria-label',x.name+'から聞く');
+    b.onclick=()=>{if(ready){au.currentTime=i?(x.t-.3)*rate:0; au.play().catch(()=>{}); show()}}; li.append(b); return li}));
+}
+function show(){
+  const t=(au.currentTime||0)/rate, g=groups(), on=!au.paused&&!au.ended;
+  $('left').textContent=mmss(au.ended?0:total-t); $('play').style.setProperty('--p',t/total*100+'%');
+  if(ready) $('act').textContent=on?'一時停止':au.ended?'もう一度':t>0?'続ける':'再生';
+  let l=null; for(const x of line) if(x.t<=t+.05) l=x;
+  $('now').textContent=t>0?(au.ended?'おつかれさまでした':(l||line[0]).name):''; $('say').textContent=t>0&&l&&!au.ended?l.text:'';
+  let k=-1; g.forEach((x,i)=>{if(x.t-.35<=t) k=i}); [...$('list').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-current',t>0&&i===Math.max(k,0)));
+}
+const toggle=()=>{if(!ready)return; if(au.paused){if(au.ended)au.currentTime=0; au.playbackRate=rate; au.play().catch(()=>{$('act').textContent='もう一度押してください'})}else au.pause()};
+$('play').onclick=toggle;
+$('again').onclick=()=>{if(ready){au.pause(); au.currentTime=0; show()}};
+$('dark').onclick=()=>{$('veil').hidden=false; $('veil').focus()};
+$('veil').onclick=()=>{$('veil').hidden=true; $('dark').focus()};
+for(const e of ['timeupdate','play','pause','ended','seeked']) au.addEventListener(e,show);
+if('mediaSession' in navigator){try{
+  navigator.mediaSession.metadata=new MediaMetadata({title:'細胞レベルのボディスキャン',artist:'VOICEPEAK',album:'内観の声'});
+  navigator.mediaSession.setActionHandler('play',()=>{au.playbackRate=rate;au.play()}); navigator.mediaSession.setActionHandler('pause',()=>au.pause());
+}catch{}}
+
+// 画面の切り替え
+const tab=n=>{for(const x of ['prep','play','log']){$('s-'+x).hidden=x!==n; $('t-'+x).setAttribute('aria-pressed',x===n)} if(n==='log')drawLog(); scrollTo(0,0)};
+for(const x of ['prep','play','log']) $('t-'+x).onclick=()=>tab(x);
+
+// 予習。文は、血管のほかはChatGPTが担当
+const PREP=[['血管','心臓から出た血管が、枝分かれして、手足の先まで届いています。',0,0],
+['足の裏','かかとから足の指までの、地面に面する部分です。',234,16],
+['足首とふくらはぎ','足とすねをつなぐ関節と、ひざより下の後ろ側です。',188,46],
+['ひざと太もも','脚の中央にある関節と、そこから股関節までの部分です。',148,40],
+['腰と骨盤','背骨の下部と、その下にある左右に広がった骨の部分です。',126,22],
+['おなか','胸と骨盤の間にあり、胃や腸などが収まる部分です。',101,25],
+['胸と背中','胸には心臓と肺があり、背中の中央には背骨があります。',58,43],
+['手と腕','指先から手首、ひじを経て、肩までつながる部分です。',62,86],
+['首と頭','首は胴体と頭をつなぎ、頭の内部には脳があります。',3,54]];
+let pi=0, prepped=false;
+function drawPrep(){const [n,t,y,h]=PREP[pi]; $('pn').textContent=n; $('pt').textContent=t; $('ves').setAttribute('opacity',pi?0:1);
+  const b=$('band'); b.setAttribute('y',y); b.setAttribute('height',h); $('pback').disabled=!pi; $('pnext').textContent=pi===PREP.length-1?'最初から見る':'次へ'}
+$('pback').onclick=()=>{if(pi){pi--;drawPrep()}};
+$('pnext').onclick=()=>{prepped=true; pi=(pi+1)%PREP.length; drawPrep()};
+$('pgo').onclick=()=>{prepped=true; tab('play')};
+drawPrep();
+
+// 記録。まず端末に置き、使えるときは本人だけの保存場所にも送る
+const KEY='naikan-log'; let recs=[], remote=null, form={prep:null,foc:null}, heard=0, prev=0;
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));return true}catch{return null}};
+recs=ls(KEY)||[]; $('memo').value=ls('naikan-memo')||'';
+$('memo').oninput=()=>ls('naikan-memo',$('memo').value);
+au.addEventListener('timeupdate',()=>{const d=(au.currentTime-prev)/rate; if(!au.paused&&d>0&&d<3) heard+=d; prev=au.currentTime});
+au.addEventListener('ended',()=>{heard=Math.min(heard,total); $('hint').textContent='終わりました。落ち着いたら「記録」を開いてください。'});
+const pick=(id,opts,k)=>$(id).replaceChildren(...opts.map(([v,t])=>{const b=document.createElement('button'); b.id=id+'-'+v; b.textContent=t; b.setAttribute('aria-pressed',form[k]===v); b.onclick=()=>{form[k]=v; [...$(id).children].forEach(c=>c.setAttribute('aria-pressed',c===b))}; return b}));
+const when=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時${String(d.getMinutes()).padStart(2,'0')}分`};
+const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):null;
+function drawLog(){
+  const m=Math.round(heard/60); $('last').textContent=heard>=30?`今回は約${Math.max(m,1)}分聞きました。`:'まだ聞いていません。前に聞いた分も記録できます。';
+  if(form.prep===null) form.prep=prepped?1:0;
+  pick('q-prep',[[1,'あり'],[0,'なし']],'prep'); pick('q-foc',[1,2,3,4,5].map(x=>[x,x]),'foc');
+  const g=p=>recs.filter(r=>r.prep===p&&r.foc).map(r=>r.foc), A=g(1),B=g(0);
+  $('cmp').textContent=A.length&&B.length?`予習あり ${avg(A)}（${A.length}回）、予習なし ${avg(B)}（${B.length}回）。${A.length+B.length<10?'まだ回数が少ないので、目安です。':'差が偶然かどうかは、これだけではわかりません。'}`:'両方を1回ずつ以上記録すると、集中しやすさの平均が出ます。';
+  $('logs').replaceChildren(...[...recs].sort((a,b)=>b.at-a.at).map(r=>{const li=document.createElement('li'),a=document.createElement('span'),d=document.createElement('button');
+    a.textContent=`${when(r.at)}　${r.min?r.min+'分　':''}予習${r.prep?'あり':'なし'}${r.foc?'　集中'+r.foc:''}`; d.textContent='消す';
+    d.onclick=()=>{if(d.dataset.ok){del(r.id)}else{d.dataset.ok=1;d.textContent='本当に消す'}}; li.append(a,d); if(r.memo){const p=document.createElement('p');p.textContent=r.memo;li.append(p)} return li}));
+  if(!recs.length){const li=document.createElement('li');li.textContent='まだ記録はありません。';$('logs').append(li)}
+  $('where').textContent=remote?'記録は、あなたのアカウントだけが読める場所に保存しています。':'記録は、この端末のブラウザの中だけに保存しています。';
+}
+const clean=({sent,...r})=>r;
+async function push(){ if(!remote) return; for(const r of recs) if(!r.sent){try{await remote.doc(r.id).set(clean(r)); r.sent=1}catch(e){$('st').textContent='端末には保存しました。アカウントへの保存は、次に開いたときに試します。'}} ls(KEY,recs)}
+async function del(id){ if(remote){try{await remote.doc(id).delete()}catch{$('st').textContent='消せませんでした。もう一度試してください。';return}} recs=recs.filter(r=>r.id!==id); ls(KEY,recs); drawLog()}
+$('save').onclick=async()=>{ const at=Date.now(), r={id:'r'+at,at,min:heard>=30?Math.max(1,Math.round(heard/60)):0,prep:form.prep,foc:form.foc,memo:$('memo').value.trim()};
+  recs.push(r); const ok=ls(KEY,recs); heard=0; form={prep:null,foc:null}; prepped=false; $('memo').value=''; ls('naikan-memo',''); $('st').textContent=ok||remote?'記録しました。':'このブラウザでは保存できません。文章でコピーしてください。'; drawLog(); await push()};
+$('copy').onclick=async()=>{const t=[...recs].sort((a,b)=>a.at-b.at).map(r=>`${when(r.at)}、${r.min?r.min+'分、':''}予習${r.prep?'あり':'なし'}${r.foc?'、集中'+r.foc:''}${r.memo?'。'+r.memo:''}`).join('\n');
+  try{await navigator.clipboard.writeText(t||'記録はありません。');$('st').textContent='コピーしました。'}catch{$('st').textContent='コピーできませんでした。'} $('st').scrollIntoView({block:'center'})};
+(async()=>{ try{ const c=window.claude; if(!c?.use) return; const [db,user]=await Promise.all([c.use('db'),c.use('user')]); if(!db||!user) return; const id=await user.id(); if(!id) return;
+  const col=db.collection('data/users/'+id); remote={doc:x=>db.doc('data/users/'+id+'/'+x)};
+  const snap=await col.get(); const got=snap.docs.map(d=>({...d.data(),sent:1})), ids=new Set(got.map(r=>r.id));
+  recs=[...got,...recs.filter(r=>!ids.has(r.id)&&(!r.sent||snap.metadata?.fromCache))]; ls(KEY,recs); await push(); if(!$('s-log').hidden) drawLog();
+}catch(e){ remote=null }})();
+
+
+// 版の表示と、オフラインの準備
+$('ver').textContent=VER?'版 '+VER:'';
+if(OFF&&'serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('ver').textContent='版 '+VER+'。電波がなくても使えます。'},()=>{$('ver').textContent='版 '+VER+'。オフラインの準備ができませんでした。'});
+}
+window.__plan=()=>({min,rate,bgm,total,line,groups:groups()});
+tab('play');
+prepare();
+}
+</script>
+<!-- ペンで書く：Apple Pencil用の共通部品 版1。CFGだけアプリごとに変える -->
+<script>
+(()=>{
+const CFG={"app": "naikan", "f": [["#memo", "気づいたこと"]]};
+const DBN='pk-'+CFG.app;
+const LS={get(k){try{return localStorage.getItem(DBN+'-'+k)}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem(DBN+'-'+k):localStorage.setItem(DBN+'-'+k,v)}catch(e){}}};
+const big=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)>=700;
+let on=LS.get('pen')==='1'||(!CFG.wait&&big), ready=false;
+
+/* 手書きの保存（この機器の中だけ） */
+let mem=[],dbp;
+const db=()=>dbp??=new Promise(r=>{try{const q=indexedDB.open(DBN,1);q.onupgradeneeded=()=>q.result.createObjectStore('n',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=q.onblocked=()=>r(null)}catch(e){r(null)}});
+const run=async(mode,f)=>{const d=await db();if(!d)return null;return new Promise((r,j)=>{const t=d.transaction('n',mode),q=f(t.objectStore('n'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
+const save=async n=>{const i=mem.findIndex(x=>x.id===n.id);i<0?mem.unshift(n):mem[i]=n;const r=await run('readwrite',s=>s.put(n));if(r===null)throw 0};
+const del=async id=>{mem=mem.filter(x=>x.id!==id);await run('readwrite',s=>s.delete(id))};
+
+const host=document.createElement('div');host.id='pk-host';
+const R=host.attachShadow({mode:'open'});
+R.innerHTML=`<style>
+:host{all:initial}
+*{box-sizing:border-box;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
+dialog{border:0;padding:0;margin:auto;width:min(1080px,100vw);height:100dvh;max-width:none;max-height:none;background:#eef0ee;color:#1d2422;color-scheme:light}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px}
+h2{font-size:18px;margin:0;flex:1 1 160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{font-size:16px;min-height:44px;padding:0 14px;border:1px solid #7d8a86;border-radius:9px;background:#fff;color:#1d2422}
+button[aria-pressed=true],button.p{background:#17493f;border-color:#17493f;color:#fff}
+button:disabled{opacity:.4}
+button:focus-visible{outline:3px solid #d98a00;outline-offset:2px}
+p{margin:0;padding:0 14px 8px;font-size:15px;line-height:1.5}
+section{flex:1;min-height:0;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+textarea{flex:1;margin:0 14px 10px;padding:16px;font-size:24px;line-height:2;border:1px solid #7d8a86;border-radius:9px;background:#fff;color:#1d2422;resize:none}
+#cw{flex:1;min-height:0;margin:0 14px;display:flex;justify-content:center;align-items:flex-start}
+canvas#c{background:#fff;border:1px solid #7d8a86;border-radius:9px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.dot{width:44px;padding:0}.dot i{display:block;width:20px;height:20px;border-radius:50%;margin:auto;border:1px solid #fff}
+#ls{display:flex;gap:10px;overflow-x:auto;padding:10px 14px;min-height:118px}
+#ls button{flex:none;width:112px;padding:3px;font-size:13px;height:98px}#ls button.cur{border:3px solid #d98a00}
+#ls canvas{display:block;width:100%;height:66px;background:#fff}
+#ls span{color:#4c5855;font-size:15px;align-self:center}
+</style>
+<dialog aria-labelledby="t"><div class="bar"><h2 id="t"></h2>
+<button id="m1" type="button">活字にする</button><button id="m2" type="button">手書きのまま残す</button></div>
+<section id="s1"><p>下の広い枠に、ペンで書いてください。iPadの「スクリブル」が活字に変えます。横線でこすると消えます。</p>
+<textarea id="x" aria-label="ペンで書く枠"></textarea>
+<div class="bar"><button id="ok" class="p" type="button">欄に入れて閉じる</button><button id="no" type="button">入れずに閉じる</button></div></section>
+<section id="s2"><div class="bar"><button class="dot" type="button" data-c="#1d2422" aria-label="黒"><i style="background:#1d2422"></i></button><button class="dot" type="button" data-c="#c62f1d" aria-label="赤"><i style="background:#c62f1d"></i></button><button class="dot" type="button" data-c="#1a5fb4" aria-label="青"><i style="background:#1a5fb4"></i></button><button id="er" type="button">消しゴム</button><button id="un" type="button">1つ戻す</button><button id="nw" type="button">新しい紙</button><button id="dl" type="button">この紙を捨てる</button><button id="cl" class="p" type="button">閉じる</button></div>
+<div id="cw"><canvas id="c" aria-label="手書きの紙"></canvas></div><p id="st" role="status"></p><div id="ls"></div></section></dialog>`;
+const $=i=>R.getElementById(i),D=R.querySelector('dialog'),C=$('c'),X=C.getContext('2d');
+const W=1000,H=700;let fld=null,key='',lab='',note=null,cur=null,col='#1d2422',er=false,penSeen=false,armed=0;
+
+const line=(g,s,k)=>{g.strokeStyle=g.fillStyle=s.c;g.lineCap=g.lineJoin='round';const p=s.p;
+ if(p.length<6){g.beginPath();g.arc(p[0]*k,p[1]*k,p[2]*k/2+.4,0,7);g.fill();return}
+ for(let i=3;i<p.length;i+=3){g.lineWidth=Math.max(.5,(p[i-1]+p[i+2])/2*k);g.beginPath();g.moveTo(p[i-3]*k,p[i-2]*k);g.lineTo(p[i]*k,p[i+1]*k);g.stroke()}};
+const draw=()=>{X.clearRect(0,0,C.width,C.height);const k=C.width/W;note.s.forEach(s=>line(X,s,k));if(cur)line(X,cur,k);$('un').disabled=$('dl').disabled=!note.s.length};
+const fit=()=>{const b=$('cw'),w=Math.min(b.clientWidth,b.clientHeight*W/H);if(w<50)return;C.style.width=w+'px';C.style.height=w*H/W+'px';const r=devicePixelRatio||1;C.width=w*r;C.height=w*H/W*r;draw()};
+const fresh=()=>note={id:Date.now(),k:key,l:lab,s:[]};
+const st=t=>$('st').textContent=t;
+const list=()=>{const L=$('ls');L.textContent='';if(!mem.length){const s=document.createElement('span');s.textContent='残した手書きは、ここに並びます。';L.append(s);return}
+ mem.forEach(n=>{const b=document.createElement('button'),c=document.createElement('canvas'),d=new Date(n.id);b.type='button';b.className=n.id===note.id?'cur':'';c.width=212;c.height=132;const g=c.getContext('2d');n.s.forEach(s=>line(g,s,132/H));b.append(c,`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);b.title=n.l;b.setAttribute('aria-label',n.l+' '+d.toLocaleString('ja-JP')+' の手書きを開く');b.onclick=()=>{note=n;draw();list();st(n.l+' の手書きを開きました。続きを書けます。')};L.append(b)})};
+const keep=async()=>{const n=note;try{if(n.s.length)await save(n);else await del(n.id);st(n.s.length?'この機器の中に残しました。':'')}catch(e){st('この機器では保存できませんでした。閉じると消えます。')}list()};
+
+const at=e=>{const r=C.getBoundingClientRect(),w=e.pointerType==='pen'?1.5+4.5*(e.pressure||.3):3.5;return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H,w].map(v=>Math.round(v*10)/10)};
+const wipe=([x,y])=>{const a=note.s.length;note.s=note.s.filter(s=>{for(let i=0;i<s.p.length;i+=3)if(Math.hypot(s.p[i]-x,s.p[i+1]-y)<16)return false;return true});if(a!==note.s.length)draw()};
+let pid=null,dirty=false;
+C.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){if(pid!==null&&!penSeen){cur=null;pid=null}penSeen=true}else if(penSeen||e.button>0)return;if(pid!==null)return;e.preventDefault();pid=e.pointerId;try{C.setPointerCapture(pid)}catch(_){}if(er)wipe(at(e));else{cur={c:col,p:at(e)};draw()}});
+C.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;e.preventDefault();const v=e.getCoalescedEvents?.()||[];(v.length?v:[e]).forEach(q=>{const a=at(q);if(er)return wipe(a);const p=cur.p,n=p.length;if(Math.hypot(a[0]-p[n-3],a[1]-p[n-2])<1)return;p.push(...a);line(X,{c:cur.c,p:p.slice(-6)},C.width/W)})});
+const up=e=>{if(e.pointerId!==pid)return;pid=null;if(cur){note.s.push(cur);cur=null}draw();keep()};
+C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
+for(const t of['touchstart','touchmove'])C.addEventListener(t,e=>e.preventDefault(),{passive:false});
+
+const cols=()=>{R.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',!er&&b.dataset.c===col));$('er').setAttribute('aria-pressed',er)};
+R.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c;er=false;cols()});
+$('er').onclick=()=>{er=!er;cols()};
+$('un').onclick=()=>{note.s.pop();draw();keep()};
+$('nw').onclick=()=>{fresh();draw();list();st('新しい紙です。')};
+$('dl').onclick=async()=>{if(Date.now()-armed>4000){armed=Date.now();st('もう一度押すと、この紙を捨てます。元には戻せません。');return}armed=0;const id=note.id;fresh();draw();try{await del(id)}catch(e){}list();st('捨てました。')};
+const mode=m=>{$('s1').hidden=m!==1;$('s2').hidden=m!==2;$('m1').setAttribute('aria-pressed',m===1);$('m2').setAttribute('aria-pressed',m===2);if(m===2){fit();list()}else $('x').focus({preventScroll:true})};
+$('m1').onclick=()=>mode(1);$('m2').onclick=()=>mode(2);
+const bye=()=>{LS.set('d-'+key,null);D.close()};
+$('x').oninput=()=>LS.set('d-'+key,$('x').value);
+$('ok').onclick=()=>{let v=$('x').value;const f=fld.isConnected?fld:document.querySelector(key);if(f){if(f.tagName==='INPUT')v=v.replace(/\s*\n\s*/g,' ');f.value=v;for(const t of['input','change'])f.dispatchEvent(new Event(t,{bubbles:true}))}bye()};
+$('no').onclick=bye;$('cl').onclick=()=>D.close();
+D.addEventListener('cancel',()=>LS.set('d-'+key,null));
+new ResizeObserver(()=>{if(D.open&&!$('s2').hidden&&note)fit()}).observe($('cw'));
+for(const t of['keydown','keyup','keypress','pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','click','input','change','copy','paste'])host.addEventListener(t,e=>e.stopPropagation());
+
+const open=async(f,o)=>{fld=f;key=o[0];lab=o[1];$('t').textContent=lab;$('x').value=LS.get('d-'+key)??f.value;f.maxLength>0?$('x').maxLength=f.maxLength:$('x').removeAttribute('maxlength');
+ const a=await run('readonly',s=>s.getAll()).catch(()=>null);if(a)mem=a.sort((p,q)=>q.id-p.id);
+ fresh();st('');cols();D.showModal();mode(o[2]==='draw'?2:1)};
+
+const add=()=>{if(!on||!ready)return;for(const o of CFG.f)document.querySelectorAll(o[0]).forEach(f=>{if(f.pk&&f.pk.isConnected)return;const s=document.createElement('span'),r=s.attachShadow({mode:'open'});
+ r.innerHTML=`<style>:host{all:initial;display:inline-block;flex:none;margin:6px 6px 6px 0;vertical-align:middle}button{font:600 15px/1.2 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;min-height:44px;padding:0 14px;border:1px solid #17493f;border-radius:9px;background:#fff;color:#17493f}button:focus-visible{outline:3px solid #d98a00}</style><button type="button"></button>`;
+ const b=r.querySelector('button');b.textContent=o[2]==='draw'?'筆算する':o[3]?'ペン':'ペンで書く';b.setAttribute('aria-label',o[1]+'をペンで書く');b.onclick=e=>{e.stopPropagation();e.preventDefault();open(f,o)};
+ s.className='pk-b';(o[4]&&f.closest(o[4])||f).insertAdjacentElement('afterend',s);f.pk=s})};
+/* ペンが一度触れたら、その機器ではボタンを出す */
+addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&!on){on=true;LS.set('pen','1');add()}},true);
+const boot=()=>{ready=true;document.body.append(host);add();let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;add()})}).observe(document.body,{childList:true,subtree:true})};
+document.readyState==='loading'?addEventListener('DOMContentLoaded',boot):boot();
+})();
+</script>
+<!-- 控えと復元：共通部品 版1。HKだけアプリごとに変える -->
+<script>
+(()=>{
+const HK={"name": "内観スキャン", "claude": 0, "keys": ["naikan-*", "pk-naikan-*"], "count": [["naikan-log", "記録"]], "app": "naikan", "dbs": {"pk-naikan": "n"}};
+const KIND='daisuke-hikae',BK='bk-'+HK.app,LAST='bk-last-'+HK.app;
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const parse=s=>{try{return JSON.parse(s)}catch(e){return undefined}};
+const mine=k=>HK.keys.some(p=>p.endsWith('*')?k.startsWith(p.slice(0,-1)):k===p)&&!/^pk-\w+-d-/.test(k);
+const two=n=>String(n).padStart(2,'0'),ymd=(d=new Date())=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
+const jp=t=>{const d=new Date(t);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${two(d.getMinutes())}`};
+
+/* 保存場所。入れ物がまだ無いときは、アプリ本体と同じ形で作る */
+const base=name=>new Promise((ok,ng)=>{const st=name===BK?'s':HK.dbs[name];let q;try{q=indexedDB.open(name,1)}catch(e){return ng(e)}q.onupgradeneeded=()=>q.result.createObjectStore(st,{keyPath:'id'});q.onsuccess=()=>ok([q.result,st]);q.onerror=q.onblocked=()=>ng(q.error||new Error('db'))});
+const tx=async(name,mode,f)=>{const [d,st]=await base(name);try{return await new Promise((ok,ng)=>{const t=d.transaction(st,mode),q=f(t.objectStore(st));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>ng(t.error)})}finally{d.close()}};
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const enc=async v=>{if(v instanceof Blob)return{$blob:b64(new Uint8Array(await v.arrayBuffer())),type:v.type};if(v instanceof ArrayBuffer)return{$buf:b64(new Uint8Array(v))};if(Array.isArray(v)){const a=[];for(const x of v)a.push(typeof x==='object'&&x?await enc(x):x);return a}if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=await enc(v[k]);return o}return v};
+const dec=v=>{if(v&&typeof v==='object'){if(typeof v.$buf==='string'||typeof v.$blob==='string'){const u=Uint8Array.from(atob(v.$buf??v.$blob),c=>c.charCodeAt(0));return v.$buf!==undefined?u.buffer:new Blob([u],{type:String(v.type||'')})}if(Array.isArray(v))return v.map(dec);const o={};for(const k in v)o[k]=dec(v[k]);return o}return v};
+
+const lsAll=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(mine(k))o[k]=localStorage.getItem(k)}return o};
+const gather=async()=>{const db={};for(const n in HK.dbs)db[n]=await enc(await tx(n,'readonly',s=>s.getAll()));return{kind:KIND,v:1,app:HK.app,name:HK.name,at:Date.now(),ls:lsAll(),db}};
+const count=p=>{const a=[];for(const [k,l,path] of HK.count||[]){let v=parse(p.ls[k]??'null');if(path)v=v?.[path];if(!v||typeof v!=='object')continue;const e=Object.values(v),n=!Array.isArray(v)&&e.length&&e.every(Array.isArray)?e.reduce((s,x)=>s+x.length,0):e.filter(x=>!(x&&x.del)).length;if(n)a.push(`${l} ${n}件`)}
+ for(const n in p.db||{}){const c=p.db[n].length;if(c)a.push(n.startsWith('pk-')?`手書き ${c}枚`:`写真 ${c}枚`)}return a.join('、')||'記録はまだありません'};
+
+/* 足す：今ある記録を優先し、足りない分だけ加える */
+const merge=(a,b)=>{
+ if(a===undefined||a===null||a==='')return b;if(b===undefined||b===null)return a;
+ if(Array.isArray(a)&&Array.isArray(b)){const id=x=>x&&typeof x==='object'&&x.id!==undefined?'i'+x.id:'j'+JSON.stringify(x),m=new Map(a.map(x=>[id(x),x]));
+  for(const x of b){const k=id(x),y=m.get(k);if(!y||(x&&y&&x.v>(y.v||0)))m.set(k,x)}
+  const r=[...m.values()];if(r.length>a.length){if(r.every(x=>x&&typeof x.d==='string'))r.sort((p,q)=>p.d<q.d?1:-1);else if(r.every(x=>x&&typeof x.id==='number'))r.sort((p,q)=>p.id-q.id)}return r}
+ if(typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){
+  if(typeof a.t==='string'&&typeof b.t==='string'&&'last' in a)return b.t>a.t?b:a;
+  if(typeof a.avg==='number'&&typeof b.avg==='number')return b.avg<a.avg?b:a;
+  const o={...a};for(const k of Object.keys(b))if(k!=='__proto__')o[k]=merge(a[k],b[k]);return o}
+ return a};
+const special={
+ 'sotoTasklog.v1':(a,b)=>{/* 番号は機器ごとに振られるので、中身で見分けて番号を振り直す */
+  if(!a||!a.days)return b;if(!b||!b.days)return a;const o={...merge({...a,days:{},seq:0},{...b,days:{},seq:0}),days:{...a.days}};let q=Math.max(a.seq||1,1);
+  for(const d in b.days){const s=t=>[t.title,t.s,t.e,t.est].join('|'),h=new Set((o.days[d]||[]).map(s));o.days[d]=(o.days[d]||[]).concat(b.days[d].filter(t=>!h.has(s(t))&&!(t.s&&!t.e)).map(t=>({...t,id:q++})))}o.seq=q;return o},
+ 'tsd:bank':(a,b)=>{const o=merge(a,b),x=parse(get('tsd:deleted')||'[]')||[];x.forEach(i=>delete o[i]);return o}
+};
+const mergeRaw=(k,b)=>{const a=get(k);if(a===null)return b;const x=parse(a),y=parse(b);if(x===undefined||y===undefined)return a;return JSON.stringify((special[k]||merge)(x,y))};
+
+const check=t=>{const p=parse(t);if(!p||p.kind!==KIND)throw'控えとして読めませんでした。途中で切れているか、別のファイルです。';if(p.app!==HK.app)throw`これは「${String(p.name).slice(0,30)}」の控えです。そのアプリで開いてください。`;if(!p.ls||typeof p.ls!=='object'||p.v!==1)throw'控えの形が合いません。';
+ for(const k in p.ls)if(!mine(k)||typeof p.ls[k]!=='string')delete p.ls[k];for(const n in p.db||{})if(!Object.hasOwn(HK.dbs,n)||!Array.isArray(p.db[n]))delete p.db[n];return p};
+const apply=async(p,all)=>{
+ /* 写真と手書きを先に入れ、失敗したら文字の記録には触らない */
+ for(const n in p.db||{}){const v=dec(p.db[n]).filter(x=>x&&x.id!==undefined),have=all?null:new Set(await tx(n,'readonly',s=>s.getAllKeys()));await tx(n,'readwrite',s=>{if(all)s.clear();v.forEach(x=>{if(!have||!have.has(x.id))s.put(x)})})}
+ const old=lsAll(),nw={};for(const k in p.ls)nw[k]=all?p.ls[k]:mergeRaw(k,p.ls[k]);
+ try{if(all)for(const k in old)if(!(k in nw))localStorage.removeItem(k);for(const k in nw)localStorage.setItem(k,nw[k])}
+ catch(e){for(const k in nw)localStorage.removeItem(k);for(const k in old)localStorage.setItem(k,old[k]);throw'この機器の空きが足りず、戻せませんでした。記録は元のままです。'}
+ /* 開いたままの画面が古い内容で上書きしないように、開き直すまで書き込みを止める */
+ Storage.prototype.setItem=()=>{}};
+
+const host=document.createElement('div');host.id='hk-host';const R=host.attachShadow({mode:'open'});
+R.innerHTML=`<style>
+:host{all:initial}*{box-sizing:border-box;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:14px;padding:18px;background:#fff;color:#1d2422;color-scheme:light;font-size:16px;line-height:1.6}
+dialog::backdrop{background:rgba(0,0,0,.55)}h2{font-size:20px;margin:0 0 6px}h3{font-size:17px;margin:20px 0 4px;padding-top:14px;border-top:1px solid #cfd6d3}p{margin:4px 0}
+button,.f{font-size:16px;line-height:1.3;min-height:46px;padding:10px 14px;margin:6px 8px 2px 0;border:1px solid #7d8a86;border-radius:9px;background:#fff;color:#1d2422}
+.p{background:#17493f;border-color:#17493f;color:#fff}button:disabled{opacity:.45}button:focus-visible,textarea:focus-visible{outline:3px solid #d98a00;outline-offset:2px}
+.f{display:block;width:100%}textarea{width:100%;height:92px;font-size:16px;padding:8px;border:1px solid #7d8a86;border-radius:9px}
+.n{font-size:15px;color:#43504c}.m{font-weight:600;position:sticky;bottom:-18px;background:#fff;margin:0 -18px;padding:8px 18px}.m:empty{display:none}[hidden]{display:none!important}
+</style><dialog aria-labelledby="t"><h2 id="t">控えと復元</h2><p id="now"></p><p class="n" id="last"></p>
+<button id="mk" class="p" type="button">今の控えを作る</button>
+<div id="out" hidden><p id="sum"></p><button id="sv" class="p" type="button">保存・送る</button><button id="cp" type="button">コピー</button>
+<p class="n">「ファイル」アプリやパソコンなど、この機器とは別の場所にも置いてください。中身は暗号化されていません。人に見せない所に置いてください。</p></div>
+<h3>控えから戻す</h3><p class="n">控えのファイルを選ぶか、コピーした文字を貼ってください。</p>
+<input class="f" id="fi" type="file" aria-label="控えのファイル"><textarea id="tx" aria-label="コピーした控え" placeholder="ここに貼り付け"></textarea><button id="rd" type="button">貼った控えを読む</button>
+<div id="res" hidden><p id="inf"></p><button id="ad" class="p" type="button">足りない分だけ足す</button><button id="al" type="button">控えの状態に丸ごと戻す</button><p class="n">「足す」は今の記録を残します。消した記録が、控えから戻ることがあります。</p></div>
+<h3>この機器の中の自動の控え</h3><p class="n">使った日ごとに7日分まで残ります。文字の記録だけで、写真と手書きは入りません。機器の故障には備えられません。</p><div id="au"></div>
+<button id="ud" type="button" hidden>前回の復元を取り消す</button>
+<p id="msg" class="m" role="status"></p><button id="cl" type="button">閉じる</button></dialog>`;
+const $=i=>R.getElementById(i),D=R.querySelector('dialog');let made='',file='',inc=null,done=false,dl=null;
+const say=t=>{$('msg').textContent=t};
+const busy=async(b,f)=>{b.disabled=true;try{await f()}catch(e){say(typeof e==='string'?e:'うまくいきませんでした。記録は変えていません。')}finally{b.disabled=false}};
+const last=()=>{const t=+get(LAST);$('last').textContent=t?`最後に外へ控えを取った日時：${jp(t)}`:'まだ、外への控えを取っていません。'};
+const ok=()=>{try{localStorage.setItem(LAST,String(Date.now()))}catch(e){}last()};
+const paint=async()=>{last();try{$('now').textContent='今の記録：'+count(await gather())}catch(e){$('now').textContent='この機器の記録を読めませんでした。'}
+ const a=await tx(BK,'readonly',s=>s.getAll()).catch(()=>[]);$('ud').hidden=!a.some(x=>x.id==='before');const L=$('au');L.textContent='';
+ a.filter(x=>x.id!=='before').sort((x,y)=>x.id<y.id?1:-1).forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=jp(x.p.at);b.onclick=()=>show(x.p);L.append(b)});if(!L.firstChild)L.textContent='まだありません。'};
+const show=p=>{inc=p;$('inf').textContent=`${jp(p.at)} の控え：${count(p)}`;$('res').hidden=false;$('al').textContent='控えの状態に丸ごと戻す';$('al').dataset.c='';say('');$('res').scrollIntoView({block:'nearest'})};
+$('mk').onclick=()=>busy($('mk'),async()=>{const p=await gather();made=JSON.stringify(p);check(made);file=`控え_${HK.name}_${ymd()}_${two(new Date().getHours())}${two(new Date().getMinutes())}.json`;$('sum').textContent=`${count(p)}（${made.length>1e6?(made.length/1e6).toFixed(1)+' MB':Math.ceil(made.length/1000)+' KB'}）`;$('out').hidden=false;$('cp').hidden=made.length>2e6;say('控えができました。まだ外には保存していません。')});
+$('sv').onclick=async()=>{try{
+ if(dl){await dl.save({filename:file,data:made});ok();return say('控えを保存しました。')}
+ if(HK.claude){return say('この画面ではファイルにできません。「コピー」を使ってください。')}
+ const f=new File([made],file,{type:'application/json'});
+ if(navigator.maxTouchPoints>1&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});ok();return say('控えを渡しました。保存先で開けるか、一度確かめてください。')}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);ok();say('控えをダウンロードしました。')
+}catch(e){say(e?.name==='AbortError'?'保存をやめました。':'ファイルにできませんでした。「コピー」を使ってください。')}};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(made);ok();say('コピーしました。メモアプリなどに貼ってください。')}catch(e){$('tx').value=made;$('tx').select();say('下の枠に出しました。長押しでコピーしてください。')}};
+$('fi').onchange=e=>{const f=e.target.files[0];if(f)busy($('rd'),async()=>{show(check(await f.text()))});e.target.value=''};
+$('rd').onclick=()=>busy($('rd'),async()=>show(check($('tx').value.trim())));
+const fin=t=>{done=true;$('res').hidden=true;for(const b of R.querySelectorAll('button,input,textarea'))b.disabled=true;$('cl').disabled=false;$('cl').textContent='開き直す';$('cl').className='p';say(t+'「開き直す」を押してください。変わらないときは、アプリを閉じて開き直してください。')};
+const restore=async all=>{const b=await gather();await tx(BK,'readwrite',s=>s.put({id:'before',p:b}));await apply(inc,all);fin(all?'控えの状態に戻しました。':'足りない分を足しました。')};
+$('ad').onclick=()=>busy($('ad'),()=>restore(false));
+$('al').onclick=()=>{const b=$('al');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='もう一度押すと、今の記録と入れ替えます';return}busy(b,()=>restore(true))};
+$('ud').onclick=()=>busy($('ud'),async()=>{const x=await tx(BK,'readonly',s=>s.get('before'));if(!x)return;await apply(x.p,true);await tx(BK,'readwrite',s=>s.delete('before'));fin('復元する前の状態に戻しました。')});
+$('cl').onclick=()=>{if(done)location.reload();else D.close()};
+D.addEventListener('cancel',e=>{if(done)e.preventDefault()});
+for(const t of['keydown','keyup','pointerdown','pointermove','pointerup','touchstart','touchmove','click','input','change','paste'])host.addEventListener(t,e=>e.stopPropagation());
+const open=window.openHikae=()=>{inc=null;made='';$('out').hidden=$('res').hidden=true;$('tx').value='';say('');D.showModal();paint();if(HK.claude&&!dl)window.claude?.use?.('downloads').then(d=>dl=d,()=>{})};
+
+/* 1日1回、機器の中に自動で控える */
+const auto=async()=>{const p={kind:KIND,v:1,app:HK.app,name:HK.name,at:Date.now(),ls:lsAll(),db:{}};if(count(p)==='記録はまだありません')return;const id='d-'+ymd();
+ const k=(await tx(BK,'readonly',s=>s.getAllKeys())).filter(x=>x!=='before').sort();if(k.includes(id))return;await tx(BK,'readwrite',s=>{s.put({id,p});k.concat(id).slice(0,-7).forEach(x=>s.delete(x))});navigator.storage?.persist?.().catch(()=>{})};
+const boot=()=>{document.body.append(host);auto().catch(()=>{});if(HK.own)return;
+ const s=document.createElement('div'),r=s.attachShadow({mode:'open'});r.innerHTML=`<style>:host{all:initial;display:block;padding:18px 14px;text-align:center}button{font:600 16px/1.3 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;min-height:46px;padding:10px 18px;border:1px solid #17493f;border-radius:9px;background:#fff;color:#17493f}button:focus-visible{outline:3px solid #d98a00}</style><button type="button">控えと復元</button>`;
+ r.querySelector('button').onclick=open;s.id='hk-open';const at=HK.at&&document.querySelector(HK.at);at?at.append(s):document.body.insertBefore(s,host)};
+document.readyState==='loading'?addEventListener('DOMContentLoaded',boot):boot();
+})();
+</script>
+</body>
+</html>
