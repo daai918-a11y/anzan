@@ -135,7 +135,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
   <div class="chips" id="fracs">
     <button class="chip sm" data-f="0">使わない</button><button class="chip sm" data-f="9">分母2〜9</button><button class="chip sm" data-f="20">分母2〜20</button>
   </div>
-  <p class="note">選ぶと、上の演算で分数の問題が出ます（桁数・小数より優先）。答えは約分した形で、「/」のキーを使い「5/6」のように入れます。整数になる答えは整数で入れます。声では「ろくぶんのご」のように答えます。</p>
+  <p class="note">選ぶと、上の演算で分数の問題が出ます（桁数・小数より優先）。答えは約分した形で、「/」のキーを使い「5/6」のように入れます。整数になる答えは整数で入れます。声では「ろくぶんのご」のように答えます。1より大きい答えは「3/2」の形で入れます。声なら帯分数の「いちとにぶんのいち」でも通じます。</p>
 
   <h2>問題数</h2>
   <div class="chips" id="counts">
@@ -214,7 +214,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 28</p>
+  <p class="note">版 29</p>
 </section>
 
 <section id="quiz" hidden>
@@ -638,6 +638,10 @@ function parseDecimal(s){
 }
 function parseFraction(s){
   const t = String(s).normalize('NFKC').replace(/\s/g, '');
+  /* 版29: 帯分数「いちとにぶんのいち」「1と1/2」は、仮分数（3/2）に直して読む */
+  let w = t.match(/^(.+?)と(\d+)\/(\d+)$/); if (w) w = [w[0], w[1], w[3], w[2]]; else w = t.match(/^(.+?)と(.+?)(?:ぶんの|分の)(.+)$/);
+  if (w) { const A = parseSpoken0(w[1]).n, D = parseSpoken0(w[2]).n, N = parseSpoken0(w[3]).n;
+    if ([A, D, N].every(v => Number.isSafeInteger(v)) && D > 0) return {n: (A * D + N) + '/' + D}; }
   let m = t.match(/(\d+)\/(\d+)/); if (m) return {n: m[1] + '/' + m[2]};
   m = t.match(/^(.*?)(?:ぶんの|分の)(.+)$/); if (!m) { const k = parseSpoken0(t); return k.n != null ? {n: String(k.n)} : k; }
   const d = parseSpoken0(m[1]).n, n = parseSpoken0(m[2]).n; return d != null && n != null ? {n: n + '/' + d} : null;
