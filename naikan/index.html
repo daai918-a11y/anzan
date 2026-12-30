@@ -627,7 +627,7 @@ function drawBone(){
   opts('bbgm',BGMS,bgm,v=>{bgm=v;keep('naikan-bgm',v)});
   const st=slots(), u=steps(), n=u.reduce((a,i)=>a+BONES[i][3],0);
   $('btot').textContent=`${u.length}か所、${n}個。${bdir==='both'?'往復で':''}約${Math.round(total/60)}分です。`;
-  $('bmsg').textContent=!bvoice?'骨の名前の声が、まだ入っていません。「設定」から声のファイルを入れてください。':OFF&&bver<2?'読みを直した新しい声があります。「設定」の「声のファイルを入れ直す」から入れてください。':''; $('bvoice').hidden=!OFF; $('bvin').hidden=OFF||!bvoice;
+  $('bmsg').textContent=!bvoice?'骨の名前の声が、まだ入っていません。「設定」から声のファイルを入れてください。':OFF&&bver<3?'読みを直した新しい声があります。「設定」の「声のファイルを入れ直す」から入れてください。':''; $('bvoice').hidden=!OFF; $('bvin').hidden=OFF||!bvoice;
   $('blist').replaceChildren(...st.map(l=>{const b=BONES[l.bi],li=document.createElement('li'),bt=document.createElement('button'),a=document.createElement('span'),c=document.createElement('span');
     a.textContent=b[1]; {const k=document.createElement('small'); k.className='kn'; kana(k,b[2]); a.append(k)} if(b[6]){const e=document.createElement('small'); e.lang='en'; e.textContent=b[6]; a.append(e)} c.textContent=b[3]===2?'左右':'1つ'; bt.append(a,c); bt.dataset.i=l.bi; bt.dataset.p=l.p; bt.setAttribute('aria-current',l.p===bp); bt.onclick=()=>pickBone(l.bi,l.p); if(bdir==='both'&&l.down&&l.k===1) li.className='turn'; li.append(bt); return li}));
   marks(); maskUI(); findBone();
