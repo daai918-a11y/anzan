@@ -214,7 +214,7 @@ th{font-weight:500;color:var(--sub);font-size:13px}
     <button class="ghost" id="mlogCopy">コピー</button> <span class="note" id="mlogMsg"></span>
     <pre id="mlogPre" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto"></pre>
   </details>
-  <p class="note">版 29</p>
+  <p class="note">版 30</p>
 </section>
 
 <section id="quiz" hidden>
@@ -931,7 +931,8 @@ function make(op, s){
 /* ---------- quiz ---------- */
 let Q = [], i = 0, typed = '', t0 = 0, tStart = 0, log = [], waiting = false, tick = null, runSettings = null;
 
-function show(id){ for (const s of ['setup','quiz','result']) $(s).hidden = s !== id; window.scrollTo(0,0); }
+/* 版30: 解いている間は「控えと復元」のボタンを隠す（決定・パスのすぐ下にあり、押し間違えると練習中に画面が開くため） */
+function show(id){ for (const s of ['setup','quiz','result']) $(s).hidden = s !== id; const hk = document.getElementById('hk-open'); if (hk) hk.style.display = id === 'quiz' ? 'none' : ''; window.scrollTo(0,0); }
 
 /* 苦手を覚える：型（演算と桁の組み合わせ）ごとの成績と、間違えた問題 */
 /* 版21: 分数。答えは約分した「分子/分母」の文字で持ち、整数になるときは整数の文字にする */
