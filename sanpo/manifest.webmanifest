@@ -1,0 +1,1 @@
+{"name": "記憶の散歩道", "short_name": "記憶の散歩道", "lang": "ja", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#fcdfe3", "theme_color": "#fcdfe3", "icons": [{"src": "icon-180.png", "sizes": "180x180", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}

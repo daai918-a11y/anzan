@@ -1,0 +1,5 @@
+const C='sanpo-v1',F=["./", "manifest.webmanifest", "icon-180.png", "icon-512.png", "img/z1.webp", "img/z2.webp", "img/z3.webp", "img/z4.webp", "img/z5.webp", "img/z6.webp", "img/z7.webp", "img/z8.webp", "img/z9.webp", "img/z10.webp", "orig/image-gen-1.webp", "orig/image-gen-2.webp", "orig/image-gen-3.webp", "orig/image-gen-4.webp", "orig/image-gen-5.webp", "orig/image-gen-6.webp"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('sanpo-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
+e.respondWith(caches.open(C).then(async c=>{const nav=e.request.mode==='navigate',hit=await c.match(nav?'./':e.request);if(nav){try{const r=await Promise.race([fetch(e.request,{cache:'no-cache'}),new Promise((_,x)=>setTimeout(x,3000))]);if(r.ok){c.put('./',r.clone());return r}}catch{}}return hit||fetch(e.request)}))});
